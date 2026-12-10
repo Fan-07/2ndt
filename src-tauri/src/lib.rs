@@ -9,8 +9,9 @@ use tauri::Manager;
 struct ProgressFile(Mutex<PathBuf>);
 
 /// Called by the page at startup: the saved progress, or the default syllabus.
+/// Fails if the file exists but can't be read, so the page knows not to save over it.
 #[tauri::command]
-fn load_progress(file: tauri::State<ProgressFile>) -> Vec<Subject> {
+fn load_progress(file: tauri::State<ProgressFile>) -> Result<Vec<Subject>, String> {
     let path = file.0.lock().unwrap();
     progress::load(&path)
 }

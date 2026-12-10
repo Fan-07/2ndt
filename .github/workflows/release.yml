@@ -5,7 +5,6 @@ name: Release
 on:
   push:
     tags: ['v*']
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -33,8 +32,27 @@ jobs:
       - name: Rust tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
-  build:
+  # One job makes the draft release first, so the Windows and Linux builds
+  # both upload to it (instead of each making their own draft at the same moment).
+  create-release:
     needs: test
+    runs-on: ubuntu-22.04
+    outputs:
+      release_id: ${{ steps.draft.outputs.id }}
+    steps:
+      - id: draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          id=$(gh api -X POST "repos/${{ github.repository }}/releases" \
+            -f tag_name="${{ github.ref_name }}" \
+            -f name="2ndt ${{ github.ref_name }}" \
+            -f body="Windows: download the .exe (setup) file. Linux: download the .AppImage or .deb. See the README for install steps." \
+            -F draft=true --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: create-release
     strategy:
       fail-fast: false
       matrix:
@@ -61,8 +79,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: '2ndt ${{ github.ref_name }}'
-          releaseBody: 'Windows: download the .exe (setup) file. Linux: download the .AppImage or .deb. See the README for install steps.'
-          releaseDraft: true
-          prerelease: false
+          releaseId: ${{ needs.create-release.outputs.release_id }}

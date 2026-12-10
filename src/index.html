@@ -155,8 +155,10 @@ async function freshSyllabus() {
 }
 
 let saveErrorShown = false;
+let loadFailed = false; // set when saved progress exists but couldn't be read: then we never save
 
 function saveProgress() {
+  if (loadFailed) return;
   if (invokeRust) {
     invokeRust('save_progress', { subjects }).catch((error) => {
       console.error(error);
@@ -450,7 +452,16 @@ byId('resetBtn').onclick = () => confirmAction(
 // ---------- Start ----------
 
 async function start() {
-  subjects = await loadSaved();
+  try {
+    subjects = await loadSaved();
+  } catch (error) {
+    // Don't show (and later save) the default syllabus over the user's real progress.
+    loadFailed = true;
+    document.querySelectorAll('.tools input, .tools button').forEach((control) => { control.disabled = true; });
+    byId('list').innerHTML = `<div class="empty">Couldn't open your saved progress.<br>${escapeHtml(error)}<br>`
+      + 'Nothing has been changed. Close 2ndt and open it again.</div>';
+    return;
+  }
   buildSubjectCards();
   render();
 }

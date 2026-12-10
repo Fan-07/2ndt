@@ -116,3 +116,29 @@ test('in a plain browser it saves to browser storage instead', async () => {
   const saved = JSON.parse(dom.window.localStorage.getItem('2ndt-progress-v1'));
   assert.equal(saved.flatMap((s) => s.units).flatMap((u) => u.chapters).filter((c) => c.done).length, 1);
 });
+
+test('if saved progress cannot be read, the page says so and never saves over it', async () => {
+  const saves = [];
+  const dom = new JSDOM(pageHtml, {
+    runScripts: 'dangerously',
+    beforeParse(window) {
+      window.alert = () => {};
+      window.__TAURI__ = { core: { invoke: async (command, args) => {
+        if (command === 'load_progress') throw 'Could not read progress.json: Access is denied.';
+        if (command === 'save_progress') saves.push(args);
+        if (command === 'default_progress') return sampleDefaults();
+      } } };
+    },
+  });
+  await settle();
+  const doc = dom.window.document;
+  assert.match(doc.getElementById('list').textContent, /Access is denied/);
+
+  doc.getElementById('resetBtn').click();
+  doc.getElementById('myes').click();
+  await settle();
+  const box = doc.querySelector('#list input[type=checkbox]');
+  if (box) { box.checked = true; change(dom.window, box); }
+  await settle();
+  assert.equal(saves.length, 0, 'nothing may be saved after a failed load');
+});

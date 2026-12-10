@@ -83,16 +83,20 @@ pub fn default_syllabus() -> Vec<Subject> {
 /// Reads saved progress. A missing or empty file gives the default syllabus.
 /// A file that can't be understood is renamed to `progress.json.bad` (so it isn't
 /// overwritten by the next save) and the defaults are used instead.
-pub fn load(path: &Path) -> Vec<Subject> {
-    let Ok(text) = fs::read_to_string(path) else {
-        return default_syllabus();
+/// A file that exists but can't be read (locked, no permission) is an error: returning
+/// the defaults then would let the next save wipe out real progress.
+pub fn load(path: &Path) -> Result<Vec<Subject>, String> {
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(default_syllabus()),
+        Err(error) => return Err(format!("Could not read {}: {error}", path.display())),
     };
     match serde_json::from_str::<Vec<Subject>>(&text) {
-        Ok(subjects) if !subjects.is_empty() => subjects,
-        Ok(_) => default_syllabus(),
+        Ok(subjects) if !subjects.is_empty() => Ok(subjects),
+        Ok(_) => Ok(default_syllabus()),
         Err(_) => {
             let _ = fs::rename(path, path.with_extension("json.bad"));
-            default_syllabus()
+            Ok(default_syllabus())
         }
     }
 }
@@ -154,7 +158,7 @@ mod tests {
     #[test]
     fn missing_file_gives_defaults() {
         let file = temp_folder("missing").join("progress.json");
-        assert_eq!(load(&file), default_syllabus());
+        assert_eq!(load(&file).unwrap(), default_syllabus());
     }
 
     #[test]
@@ -167,7 +171,7 @@ mod tests {
         chapter.note = "<b>tricky</b> & \"quoted\"".into();
 
         save(&file, &subjects).unwrap();
-        assert_eq!(load(&file), subjects);
+        assert_eq!(load(&file).unwrap(), subjects);
         assert!(!file.with_extension("json.tmp").exists(), "temp file left behind");
     }
 
@@ -177,15 +181,25 @@ mod tests {
         let file = folder.join("progress.json");
         fs::write(&file, "{ not json").unwrap();
 
-        assert_eq!(load(&file), default_syllabus());
+        assert_eq!(load(&file).unwrap(), default_syllabus());
         assert_eq!(fs::read_to_string(folder.join("progress.json.bad")).unwrap(), "{ not json");
         assert!(!file.exists());
+    }
+
+    #[test]
+    fn unreadable_file_is_an_error_not_defaults() {
+        // A folder where the file should be can't be read (like a file locked by antivirus).
+        // Loading must fail, so the page never saves defaults over real progress.
+        let file = temp_folder("unreadable").join("progress.json");
+        fs::create_dir_all(&file).unwrap();
+        assert!(load(&file).is_err());
+        assert!(file.is_dir(), "the unreadable path must be left alone");
     }
 
     #[test]
     fn empty_list_gives_defaults() {
         let file = temp_folder("empty").join("progress.json");
         fs::write(&file, "[]").unwrap();
-        assert_eq!(load(&file), default_syllabus());
+        assert_eq!(load(&file).unwrap(), default_syllabus());
     }
 }
