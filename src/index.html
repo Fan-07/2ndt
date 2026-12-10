@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>2nd Term Study Tracker</title>
+<meta name="claude:search" content="A study progress tracker for a 2nd term syllabus covering Physics, Chemistry and Mathematics. Tick off chapters, see overall and per-subject progress bars, filter, search, add notes, and edit chapters. Progress is saved in the browser. Looks like a dark-mode checklist dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f6fa;--card:#fff;--text:#1b1f2a;--muted:#667085;--line:#e3e6ee;--track:#e6e9f1;--accent:#4f7cff;--phy:#3b82f6;--chem:#f59e0b;--math:#22c55e;--danger:#e5484d;--hover:#f0f3fa}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#171a21;--text:#e8eaf0;--muted:#8b93a7;--line:#262b36;--track:#262b36;--accent:#6b93ff;--phy:#5aa2ff;--chem:#f0a53a;--math:#4ccf7a;--hover:#1e222c}}
+:root[data-theme="dark"]{--bg:#0f1115;--card:#171a21;--text:#e8eaf0;--muted:#8b93a7;--line:#262b36;--track:#262b36;--accent:#6b93ff;--phy:#5aa2ff;--chem:#f0a53a;--math:#4ccf7a;--hover:#1e222c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.bar{height:10px;background:var(--track);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .5s cubic-bezier(.4,0,.2,1)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.big{font-size:1.8rem;font-weight:700}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+.tab{text-align:left;cursor:pointer;color:inherit;font:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;transition:border-color .2s,transform .1s}
+.tab:hover{background:var(--hover)}
+.tab.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
+.tab b{display:block}.tab small{color:var(--muted)}
+.tab .bar{margin-top:10px;height:8px}.tab .bar i{background:var(--c)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+input[type=search],input[type=text],select,textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#q{flex:1 1 200px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--card);color:var(--muted);padding:8px 12px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+.btn{font:inherit;cursor:pointer;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.btn:hover{background:var(--hover)}.btn.on{border-color:var(--accent);color:var(--accent)}
+.btn.danger{color:var(--danger)}.btn.red{background:var(--danger);border-color:var(--danger);color:#fff}
+.sh{display:flex;align-items:center;gap:10px;margin:26px 0 8px;font-size:1.15rem;font-weight:700}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.sh span{margin-left:auto;font-size:.85rem;font-weight:500;color:var(--muted)}
+.unit{margin:0 0 12px}
+.unit h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ch{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:6px;padding:10px 12px}
+.top{display:flex;align-items:center;gap:10px}
+.top input[type=checkbox]{width:20px;height:20px;accent-color:var(--c);flex:none;cursor:pointer}
+.nm{flex:1;min-width:0;cursor:pointer;word-break:break-word}
+.done .nm{text-decoration:line-through;color:var(--muted)}
+.top select{font-size:.8rem;padding:4px 6px}
+.ib{border:0;background:none;color:var(--muted);cursor:pointer;font-size:1.05rem;padding:4px 6px;border-radius:8px}
+.ib:hover{background:var(--hover);color:var(--text)}
+.note{width:100%;margin-top:8px;min-height:60px;resize:vertical}
+.hasnote{color:var(--accent)}
+.empty{color:var(--muted);text-align:center;padding:30px 0}
+.edit input[type=text]{flex:1;width:100%}
+.add{display:flex;gap:6px;margin-top:6px}.add input{flex:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+.modal.show{display:flex}.modal .card{max-width:380px}
+.modal p{margin:0 0 14px}.modal .acts{display:flex;gap:8px;justify-content:flex-end}
+@media(max-width:600px){.tabs{grid-template-columns:1fr}.big{font-size:1.5rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>2nd Term Study Tracker</h1>
+  <p class="sub">Physics · Chemistry · Mathematics</p>
+
+  <div class="card">
+    <div class="row"><span>Overall progress</span><span class="big" id="opct">0%</span></div>
+    <div class="bar" style="height:14px"><i id="obar"></i></div>
+    <div class="sub" style="margin:8px 0 0" id="ocnt"></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search chapters or notes…" aria-label="Search">
+    <div class="seg" id="flt">
+      <button data-f="all" class="on">All</button><button data-f="remaining">Remaining</button><button data-f="completed">Completed</button>
+    </div>
+    <button class="btn" id="editBtn">✎ Edit syllabus</button>
+    <button class="btn danger" id="resetBtn">Reset</button>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<div class="modal" id="modal"><div class="card"><p id="mtxt"></p><div class="acts"><button class="btn" id="mno">Cancel</button><button class="btn red" id="myes">Confirm</button></div></div></div>
+
+<script>
+const KEY='term2-study-tracker-v1';
+const COLORS={phy:'var(--phy)',chem:'var(--chem)',math:'var(--math)'};
+const STATUS=['Not started','Learning','Revising'];
+let n=0;const uid=()=>'i'+Date.now().toString(36)+(n++);
+const C=(name)=>({id:uid(),name,done:false,note:'',status:0});
+const U=(name,chs)=>({id:uid(),name,chapters:chs.map(C)});
+function defaults(){return [
+ {id:'phy',name:'Physics',units:[
+  U('Mechanics',['Physical Quantity','Vectors and Scalars','Kinematics','Dynamics','Work Energy Power']),
+  U('Heat and Optics',['Heat and Temperature','Thermal Expansion','Reflection at a curved mirror','Refraction at plane surfaces','Reflection Through Prisms','Lenses','Quantity of Heat']),
+  U('Electrostatics',['Electric Field','Electric Charge','Electric Potential','DC Circuit','Capacitors and Capacitance'])]},
+ {id:'chem',name:'Chemistry',units:[
+  U('Physical Chem',['Foundation and Fundamentals','Periodic Table','Atomic Structure','State of Matter','Oxidation and Reduction']),
+  U('Inorganic Chem',['Metallurgy','Alkali and Alkaline Earth Metals','Non Metals']),
+  U('Organic Chem',['Basic Concepts','Nomenclature','Hydrocarbons'])]},
+ {id:'math',name:'Mathematics',units:[
+  U('Algebra and Vector',['Complex Number','Vectors','Quadratic Equations','Sequence and Series','Logic, Set, and Real Numbers','Functions']),
+  U('Trigonometry and Coordinate Geometry',['Trigonometry','Analytic Geometry','Pair of Straight Lines','Coordinates in Space']),
+  U('Calculus',['Limit and Continuity','Derivatives','Application of Derivatives'])]}
+];}
+let S,tab='all',flt='all',edit=false,open=new Set();
+try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(Array.isArray(p)&&p.length)S=p}}catch(e){}
+if(!S)S=defaults();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const chs=s=>s.units.flatMap(u=>u.chapters);
+const stat=a=>{const d=a.filter(c=>c.done).length;return{d,t:a.length,p:a.length?Math.round(d/a.length*100):0}};
+
+// static tabs
+$('tabs').innerHTML=S.map(s=>`<button class="tab" data-t="${s.id}" style="--c:${COLORS[s.id]}"><b>${s.name}</b><small></small><div class="bar"><i></i></div></button>`).join('');
+function stats(){
+  const all=stat(S.flatMap(chs));
+  $('opct').textContent=all.p+'%';$('obar').style.width=all.p+'%';
+  $('ocnt').textContent=`${all.d} / ${all.t} chapters completed`;
+  S.forEach(s=>{const b=document.querySelector(`[data-t="${s.id}"]`),st=stat(chs(s));
+    b.querySelector('small').textContent=`${st.d} / ${st.t} chapters completed · ${st.p}%`;
+    b.querySelector('i').style.width=st.p+'%';});
+}
+function match(c,u,q){
+  if(flt==='remaining'&&c.done)return false;
+  if(flt==='completed'&&!c.done)return false;
+  return !q||(c.name+' '+c.note+' '+u.name).toLowerCase().includes(q);
+}
+function chHTML(c,s){
+  if(edit)return `<div class="ch edit"><div class="top"><input type="text" value="${esc(c.name)}" data-a="rename" data-id="${c.id}" aria-label="Chapter name"><button class="ib" data-a="del" data-id="${c.id}" title="Remove chapter">🗑</button></div></div>`;
+  const o=open.has(c.id);
+  return `<div class="ch ${c.done?'done':''}" style="--c:${COLORS[s.id]}"><div class="top">
+  <input type="checkbox" id="k${c.id}" ${c.done?'checked':''} data-a="chk" data-id="${c.id}">
+  <label class="nm" for="k${c.id}">${esc(c.name)}</label>
+  <select data-a="status" data-id="${c.id}" aria-label="Status">${STATUS.map((x,i)=>`<option value="${i}" ${c.status==i?'selected':''}>${x}</option>`).join('')}</select>
+  <button class="ib ${c.note?'hasnote':''}" data-a="note" data-id="${c.id}" title="Notes">📝</button></div>
+  ${o?`<textarea class="note" data-a="notetxt" data-id="${c.id}" placeholder="Notes for this chapter…">${esc(c.note)}</textarea>`:''}</div>`;
+}
+function render(){
+  stats();
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===tab));
+  const q=$('q').value.trim().toLowerCase();let html='';
+  S.filter(s=>tab==='all'||tab===s.id).forEach(s=>{
+    const st=stat(chs(s));let body='';
+    s.units.forEach(u=>{
+      const items=u.chapters.filter(c=>match(c,u,q));
+      if(!items.length&&!edit)return;
+      if(edit&&(q||flt!=='all')&&!items.length&&!u.name.toLowerCase().includes(q)){}
+      body+=`<div class="unit"><h3>${edit?`<input type="text" value="${esc(u.name)}" data-a="uname" data-id="${u.id}" aria-label="Unit name" style="flex:1"><button class="ib" data-a="udel" data-id="${u.id}" title="Remove unit">🗑</button>`:esc(u.name)}</h3>`
+        +(edit?u.chapters:items).map(c=>chHTML(c,s)).join('')
+        +(edit?`<div class="add"><input type="text" placeholder="New chapter in ${esc(u.name)}" data-add="${u.id}"><button class="btn" data-a="addch" data-id="${u.id}">Add</button></div>`:'')+`</div>`;
+    });
+    if(edit)body+=`<div class="add"><input type="text" placeholder="New unit in ${esc(s.name)}" data-addu="${s.id}"><button class="btn" data-a="addu" data-id="${s.id}">Add unit</button></div>`;
+    if(!body)return;
+    html+=`<div style="--c:${COLORS[s.id]}"><div class="sh"><i class="dot"></i>${s.name}<span>${st.d} / ${st.t}</span></div>${body}</div>`;
+  });
+  $('list').innerHTML=html||'<div class="empty">No chapters match your filter.</div>';
+}
+const find=id=>{for(const s of S)for(const u of s.units){if(u.id===id)return{s,u};for(const c of u.chapters)if(c.id===id)return{s,u,c}}return{}};
+const L=$('list');
+L.addEventListener('change',e=>{const t=e.target,a=t.dataset.a,{c,u}=find(t.dataset.id);
+  if(a==='chk'){c.done=t.checked;save();
+    if(flt==='all'&&!$('q').value){t.closest('.ch').classList.toggle('done',c.done);renderCounts()}else render();}
+  else if(a==='status'){c.status=+t.value;save()}
+  else if(a==='rename'){c.name=t.value.trim()||c.name;save();render()}
+  else if(a==='uname'){u.name=t.value.trim()||u.name;save();render()}
+});
+function renderCounts(){stats();document.querySelectorAll('#list .sh').forEach((h,i)=>{});
+  const shown=S.filter(s=>tab==='all'||tab===s.id);
+  document.querySelectorAll('#list .sh span').forEach((sp,i)=>{const st=stat(chs(shown[i]));sp.textContent=`${st.d} / ${st.t}`})}
+L.addEventListener('input',e=>{if(e.target.dataset.a==='notetxt'){const{c}=find(e.target.dataset.id);c.note=e.target.value;save()}});
+L.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+  if(a==='note'){open.has(id)?open.delete(id):open.add(id);render()}
+  else if(a==='del'){const{u}=find(id);u.chapters=u.chapters.filter(c=>c.id!==id);save();render()}
+  else if(a==='udel'){const{s}=find(id);ask('Remove this unit and all its chapters?',()=>{s.units=s.units.filter(u=>u.id!==id);save();render()})}
+  else if(a==='addch'){const i=b.previousElementSibling,v=i.value.trim();if(!v)return;find(id).u.chapters.push(C(v));save();render()}
+  else if(a==='addu'){const i=b.previousElementSibling,v=i.value.trim();if(!v)return;S.find(s=>s.id===id).units.push(U(v,[]));save();render()}
+});
+L.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-add],[data-addu]'))e.target.nextElementSibling.click()});
+$('tabs').addEventListener('click',e=>{const t=e.target.closest('.tab');if(!t)return;tab=tab===t.dataset.t?'all':t.dataset.t;render()});
+$('flt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;flt=b.dataset.f;
+  document.querySelectorAll('#flt button').forEach(x=>x.classList.toggle('on',x===b));render()});
+$('q').addEventListener('input',render);
+$('editBtn').onclick=()=>{edit=!edit;$('editBtn').classList.toggle('on',edit);$('editBtn').textContent=edit?'✓ Done editing':'✎ Edit syllabus';render()};
+let pending=null;
+function ask(t,fn){$('mtxt').textContent=t;pending=fn;$('modal').classList.add('show')}
+$('mno').onclick=()=>{$('modal').classList.remove('show');pending=null};
+$('myes').onclick=()=>{$('modal').classList.remove('show');if(pending)pending();pending=null};
+$('resetBtn').onclick=()=>ask('Reset everything? This clears all checkmarks, statuses and notes, and restores the original syllabus.',()=>{S=defaults();open.clear();tab='all';flt='all';edit=false;$('q').value='';
+  $('editBtn').textContent='✎ Edit syllabus';$('editBtn').classList.remove('on');document.querySelectorAll('#flt button').forEach(x=>x.classList.toggle('on',x.dataset.f==='all'));save();render()});
+render();
+</script>
+</body>
+</html>
