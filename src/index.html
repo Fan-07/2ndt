@@ -89,112 +89,345 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <div class="modal" id="modal"><div class="card"><p id="mtxt"></p><div class="acts"><button class="btn" id="mno">Cancel</button><button class="btn red" id="myes">Confirm</button></div></div></div>
 
 <script>
-const KEY='term2-study-tracker-v1';
-const COLORS={phy:'var(--phy)',chem:'var(--chem)',math:'var(--math)'};
-const STATUS=['Not started','Learning','Revising'];
-let n=0;const uid=()=>'i'+Date.now().toString(36)+(n++);
-const C=(name)=>({id:uid(),name,done:false,note:'',status:0});
-const U=(name,chs)=>({id:uid(),name,chapters:chs.map(C)});
-function defaults(){return [
- {id:'phy',name:'Physics',units:[
-  U('Mechanics',['Physical Quantity','Vectors and Scalars','Kinematics','Dynamics','Work Energy Power']),
-  U('Heat and Optics',['Heat and Temperature','Thermal Expansion','Reflection at a curved mirror','Refraction at plane surfaces','Reflection Through Prisms','Lenses','Quantity of Heat']),
-  U('Electrostatics',['Electric Field','Electric Charge','Electric Potential','DC Circuit','Capacitors and Capacitance'])]},
- {id:'chem',name:'Chemistry',units:[
-  U('Physical Chem',['Foundation and Fundamentals','Periodic Table','Atomic Structure','State of Matter','Oxidation and Reduction']),
-  U('Inorganic Chem',['Metallurgy','Alkali and Alkaline Earth Metals','Non Metals']),
-  U('Organic Chem',['Basic Concepts','Nomenclature','Hydrocarbons'])]},
- {id:'math',name:'Mathematics',units:[
-  U('Algebra and Vector',['Complex Number','Vectors','Quadratic Equations','Sequence and Series','Logic, Set, and Real Numbers','Functions']),
-  U('Trigonometry and Coordinate Geometry',['Trigonometry','Analytic Geometry','Pair of Straight Lines','Coordinates in Space']),
-  U('Calculus',['Limit and Continuity','Derivatives','Application of Derivatives'])]}
-];}
-let S,tab='all',flt='all',edit=false,open=new Set();
-try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(Array.isArray(p)&&p.length)S=p}}catch(e){}
-if(!S)S=defaults();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const $=id=>document.getElementById(id);
-const chs=s=>s.units.flatMap(u=>u.chapters);
-const stat=a=>{const d=a.filter(c=>c.done).length;return{d,t:a.length,p:a.length?Math.round(d/a.length*100):0}};
+// ---------- Settings ----------
 
-// static tabs
-$('tabs').innerHTML=S.map(s=>`<button class="tab" data-t="${s.id}" style="--c:${COLORS[s.id]}"><b>${s.name}</b><small></small><div class="bar"><i></i></div></button>`).join('');
-function stats(){
-  const all=stat(S.flatMap(chs));
-  $('opct').textContent=all.p+'%';$('obar').style.width=all.p+'%';
-  $('ocnt').textContent=`${all.d} / ${all.t} chapters completed`;
-  S.forEach(s=>{const b=document.querySelector(`[data-t="${s.id}"]`),st=stat(chs(s));
-    b.querySelector('small').textContent=`${st.d} / ${st.t} chapters completed · ${st.p}%`;
-    b.querySelector('i').style.width=st.p+'%';});
+// Where progress is kept when the page runs in a plain browser.
+const STORAGE_KEY = '2ndt-progress-v1';
+
+// Each subject's colour, by subject id. The ids (phy, chem, math) must not change.
+const SUBJECT_COLORS = { phy: 'var(--phy)', chem: 'var(--chem)', math: 'var(--math)' };
+
+// The choices in each chapter's status dropdown. A chapter stores the index.
+const STATUS_LABELS = ['Not started', 'Learning', 'Revising'];
+
+// ---------- Building blocks ----------
+
+// Makes an id that is unique for this session (time + a running counter).
+let idCounter = 0;
+const newId = () => 'i' + Date.now().toString(36) + (idCounter++);
+
+const makeChapter = (name) => ({ id: newId(), name, done: false, note: '', status: 0 });
+const makeUnit = (name, chapterNames) => ({ id: newId(), name, chapters: chapterNames.map(makeChapter) });
+
+// The syllabus a fresh install starts with, and what Reset brings back.
+function defaultSyllabus() {
+  return [
+    { id: 'phy', name: 'Physics', units: [
+      makeUnit('Mechanics', ['Physical Quantity', 'Vectors and Scalars', 'Kinematics', 'Dynamics', 'Work Energy Power']),
+      makeUnit('Heat and Optics', ['Heat and Temperature', 'Thermal Expansion', 'Reflection at a curved mirror', 'Refraction at plane surfaces', 'Reflection Through Prisms', 'Lenses', 'Quantity of Heat']),
+      makeUnit('Electrostatics', ['Electric Field', 'Electric Charge', 'Electric Potential', 'DC Circuit', 'Capacitors and Capacitance']),
+    ] },
+    { id: 'chem', name: 'Chemistry', units: [
+      makeUnit('Physical Chem', ['Foundation and Fundamentals', 'Periodic Table', 'Atomic Structure', 'State of Matter', 'Oxidation and Reduction']),
+      makeUnit('Inorganic Chem', ['Metallurgy', 'Alkali and Alkaline Earth Metals', 'Non Metals']),
+      makeUnit('Organic Chem', ['Basic Concepts', 'Nomenclature', 'Hydrocarbons']),
+    ] },
+    { id: 'math', name: 'Mathematics', units: [
+      makeUnit('Algebra and Vector', ['Complex Number', 'Vectors', 'Quadratic Equations', 'Sequence and Series', 'Logic, Set, and Real Numbers', 'Functions']),
+      makeUnit('Trigonometry and Coordinate Geometry', ['Trigonometry', 'Analytic Geometry', 'Pair of Straight Lines', 'Coordinates in Space']),
+      makeUnit('Calculus', ['Limit and Continuity', 'Derivatives', 'Application of Derivatives']),
+    ] },
+  ];
 }
-function match(c,u,q){
-  if(flt==='remaining'&&c.done)return false;
-  if(flt==='completed'&&!c.done)return false;
-  return !q||(c.name+' '+c.note+' '+u.name).toLowerCase().includes(q);
+
+// ---------- Saving and loading ----------
+
+// Reads saved progress, or returns null if there is none (or it can't be read).
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length ? parsed : null;
+  } catch (error) {
+    return null;
+  }
 }
-function chHTML(c,s){
-  if(edit)return `<div class="ch edit"><div class="top"><input type="text" value="${esc(c.name)}" data-a="rename" data-id="${c.id}" aria-label="Chapter name"><button class="ib" data-a="del" data-id="${c.id}" title="Remove chapter">🗑</button></div></div>`;
-  const o=open.has(c.id);
-  return `<div class="ch ${c.done?'done':''}" style="--c:${COLORS[s.id]}"><div class="top">
-  <input type="checkbox" id="k${c.id}" ${c.done?'checked':''} data-a="chk" data-id="${c.id}">
-  <label class="nm" for="k${c.id}">${esc(c.name)}</label>
-  <select data-a="status" data-id="${c.id}" aria-label="Status">${STATUS.map((x,i)=>`<option value="${i}" ${c.status==i?'selected':''}>${x}</option>`).join('')}</select>
-  <button class="ib ${c.note?'hasnote':''}" data-a="note" data-id="${c.id}" title="Notes">📝</button></div>
-  ${o?`<textarea class="note" data-a="notetxt" data-id="${c.id}" placeholder="Notes for this chapter…">${esc(c.note)}</textarea>`:''}</div>`;
+
+function saveProgress() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects)); } catch (error) { /* storage full or blocked */ }
 }
-function render(){
-  stats();
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===tab));
-  const q=$('q').value.trim().toLowerCase();let html='';
-  S.filter(s=>tab==='all'||tab===s.id).forEach(s=>{
-    const st=stat(chs(s));let body='';
-    s.units.forEach(u=>{
-      const items=u.chapters.filter(c=>match(c,u,q));
-      if(!items.length&&!edit)return;
-      if(edit&&(q||flt!=='all')&&!items.length&&!u.name.toLowerCase().includes(q)){}
-      body+=`<div class="unit"><h3>${edit?`<input type="text" value="${esc(u.name)}" data-a="uname" data-id="${u.id}" aria-label="Unit name" style="flex:1"><button class="ib" data-a="udel" data-id="${u.id}" title="Remove unit">🗑</button>`:esc(u.name)}</h3>`
-        +(edit?u.chapters:items).map(c=>chHTML(c,s)).join('')
-        +(edit?`<div class="add"><input type="text" placeholder="New chapter in ${esc(u.name)}" data-add="${u.id}"><button class="btn" data-a="addch" data-id="${u.id}">Add</button></div>`:'')+`</div>`;
-    });
-    if(edit)body+=`<div class="add"><input type="text" placeholder="New unit in ${esc(s.name)}" data-addu="${s.id}"><button class="btn" data-a="addu" data-id="${s.id}">Add unit</button></div>`;
-    if(!body)return;
-    html+=`<div style="--c:${COLORS[s.id]}"><div class="sh"><i class="dot"></i>${s.name}<span>${st.d} / ${st.t}</span></div>${body}</div>`;
+
+// ---------- App state ----------
+
+let subjects = loadSaved() || defaultSyllabus();
+let activeSubject = 'all';   // which subject card is selected ('all' = show every subject)
+let activeFilter = 'all';    // 'all', 'remaining' or 'completed'
+let editMode = false;        // true while "Edit syllabus" is on
+const openNotes = new Set(); // ids of chapters whose notes box is open
+
+// ---------- Small helpers ----------
+
+// Turns text into safe HTML, so names and notes can never inject markup.
+const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (ch) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+const byId = (id) => document.getElementById(id);
+const chaptersOf = (subject) => subject.units.flatMap((unit) => unit.chapters);
+
+// How many of these chapters are done, out of how many, and the percentage.
+function progressOf(chapters) {
+  const completed = chapters.filter((chapter) => chapter.done).length;
+  const total = chapters.length;
+  return { completed, total, percent: total ? Math.round(completed / total * 100) : 0 };
+}
+
+// Finds a unit or chapter anywhere in the syllabus, with the subject and unit it belongs to.
+function findById(id) {
+  for (const subject of subjects) {
+    for (const unit of subject.units) {
+      if (unit.id === id) return { subject, unit };
+      for (const chapter of unit.chapters) {
+        if (chapter.id === id) return { subject, unit, chapter };
+      }
+    }
+  }
+  return {};
+}
+
+const searchText = () => byId('q').value.trim().toLowerCase();
+
+// ---------- Progress bars ----------
+
+// One card per subject. The cards themselves never change, only their numbers.
+byId('tabs').innerHTML = subjects.map((subject) =>
+  `<button class="tab" data-t="${subject.id}" style="--c:${SUBJECT_COLORS[subject.id]}"><b>${subject.name}</b><small></small><div class="bar"><i></i></div></button>`
+).join('');
+
+function updateProgressBars() {
+  const overall = progressOf(subjects.flatMap(chaptersOf));
+  byId('opct').textContent = overall.percent + '%';
+  byId('obar').style.width = overall.percent + '%';
+  byId('ocnt').textContent = `${overall.completed} / ${overall.total} chapters completed`;
+
+  subjects.forEach((subject) => {
+    const card = document.querySelector(`[data-t="${subject.id}"]`);
+    const progress = progressOf(chaptersOf(subject));
+    card.querySelector('small').textContent = `${progress.completed} / ${progress.total} chapters completed · ${progress.percent}%`;
+    card.querySelector('i').style.width = progress.percent + '%';
   });
-  $('list').innerHTML=html||'<div class="empty">No chapters match your filter.</div>';
 }
-const find=id=>{for(const s of S)for(const u of s.units){if(u.id===id)return{s,u};for(const c of u.chapters)if(c.id===id)return{s,u,c}}return{}};
-const L=$('list');
-L.addEventListener('change',e=>{const t=e.target,a=t.dataset.a,{c,u}=find(t.dataset.id);
-  if(a==='chk'){c.done=t.checked;save();
-    if(flt==='all'&&!$('q').value){t.closest('.ch').classList.toggle('done',c.done);renderCounts()}else render();}
-  else if(a==='status'){c.status=+t.value;save()}
-  else if(a==='rename'){c.name=t.value.trim()||c.name;save();render()}
-  else if(a==='uname'){u.name=t.value.trim()||u.name;save();render()}
+
+// ---------- Chapter list ----------
+
+// Should this chapter be shown, given the filter buttons and the search box?
+function matchesFilter(chapter, unit, query) {
+  if (activeFilter === 'remaining' && chapter.done) return false;
+  if (activeFilter === 'completed' && !chapter.done) return false;
+  return !query || (chapter.name + ' ' + chapter.note + ' ' + unit.name).toLowerCase().includes(query);
+}
+
+// The HTML for one chapter row: a rename box in edit mode, otherwise the checklist row.
+function chapterHtml(chapter, subject) {
+  if (editMode) {
+    return `<div class="ch edit"><div class="top"><input type="text" value="${escapeHtml(chapter.name)}" data-a="rename" data-id="${chapter.id}" aria-label="Chapter name"><button class="ib" data-a="del" data-id="${chapter.id}" title="Remove chapter">🗑</button></div></div>`;
+  }
+  const notesOpen = openNotes.has(chapter.id);
+  const statusOptions = STATUS_LABELS.map((label, index) =>
+    `<option value="${index}" ${chapter.status == index ? 'selected' : ''}>${label}</option>`).join('');
+  return `<div class="ch ${chapter.done ? 'done' : ''}" style="--c:${SUBJECT_COLORS[subject.id]}"><div class="top">
+  <input type="checkbox" id="k${chapter.id}" ${chapter.done ? 'checked' : ''} data-a="chk" data-id="${chapter.id}">
+  <label class="nm" for="k${chapter.id}">${escapeHtml(chapter.name)}</label>
+  <select data-a="status" data-id="${chapter.id}" aria-label="Status">${statusOptions}</select>
+  <button class="ib ${chapter.note ? 'hasnote' : ''}" data-a="note" data-id="${chapter.id}" title="Notes">📝</button></div>
+  ${notesOpen ? `<textarea class="note" data-a="notetxt" data-id="${chapter.id}" placeholder="Notes for this chapter…">${escapeHtml(chapter.note)}</textarea>` : ''}</div>`;
+}
+
+// Redraws the whole page from the current state.
+function render() {
+  updateProgressBars();
+  document.querySelectorAll('.tab').forEach((card) => card.classList.toggle('on', card.dataset.t === activeSubject));
+
+  const query = searchText();
+  let html = '';
+  subjects.filter((subject) => activeSubject === 'all' || activeSubject === subject.id).forEach((subject) => {
+    const progress = progressOf(chaptersOf(subject));
+    let body = '';
+
+    subject.units.forEach((unit) => {
+      const visibleChapters = unit.chapters.filter((chapter) => matchesFilter(chapter, unit, query));
+      if (!visibleChapters.length && !editMode) return; // hide units with nothing to show (edit mode shows everything)
+
+      const heading = editMode
+        ? `<input type="text" value="${escapeHtml(unit.name)}" data-a="uname" data-id="${unit.id}" aria-label="Unit name" style="flex:1"><button class="ib" data-a="udel" data-id="${unit.id}" title="Remove unit">🗑</button>`
+        : escapeHtml(unit.name);
+      const rows = (editMode ? unit.chapters : visibleChapters).map((chapter) => chapterHtml(chapter, subject)).join('');
+      const addChapterRow = editMode
+        ? `<div class="add"><input type="text" placeholder="New chapter in ${escapeHtml(unit.name)}" data-add="${unit.id}"><button class="btn" data-a="addch" data-id="${unit.id}">Add</button></div>`
+        : '';
+      body += `<div class="unit"><h3>${heading}</h3>${rows}${addChapterRow}</div>`;
+    });
+
+    if (editMode) {
+      body += `<div class="add"><input type="text" placeholder="New unit in ${escapeHtml(subject.name)}" data-addu="${subject.id}"><button class="btn" data-a="addu" data-id="${subject.id}">Add unit</button></div>`;
+    }
+    if (!body) return;
+    html += `<div style="--c:${SUBJECT_COLORS[subject.id]}"><div class="sh"><i class="dot"></i>${subject.name}<span>${progress.completed} / ${progress.total}</span></div>${body}</div>`;
+  });
+
+  byId('list').innerHTML = html || '<div class="empty">No chapters match your filter.</div>';
+}
+
+// Updates only the numbers (used after ticking a box, so the list doesn't jump).
+function updateCounts() {
+  updateProgressBars();
+  const shownSubjects = subjects.filter((subject) => activeSubject === 'all' || activeSubject === subject.id);
+  document.querySelectorAll('#list .sh span').forEach((counter, index) => {
+    const progress = progressOf(chaptersOf(shownSubjects[index]));
+    counter.textContent = `${progress.completed} / ${progress.total}`;
+  });
+}
+
+// ---------- Events: the chapter list ----------
+
+const listEl = byId('list');
+
+// Checkboxes, status dropdowns and rename boxes.
+listEl.addEventListener('change', (event) => {
+  const target = event.target;
+  const action = target.dataset.a;
+  const { chapter, unit } = findById(target.dataset.id);
+
+  if (action === 'chk') {
+    chapter.done = target.checked;
+    saveProgress();
+    // With no filter or search, just restyle the row; otherwise the row may need to disappear.
+    if (activeFilter === 'all' && !byId('q').value) {
+      target.closest('.ch').classList.toggle('done', chapter.done);
+      updateCounts();
+    } else {
+      render();
+    }
+  } else if (action === 'status') {
+    chapter.status = +target.value;
+    saveProgress();
+  } else if (action === 'rename') {
+    chapter.name = target.value.trim() || chapter.name; // an empty name keeps the old one
+    saveProgress();
+    render();
+  } else if (action === 'uname') {
+    unit.name = target.value.trim() || unit.name;
+    saveProgress();
+    render();
+  }
 });
-function renderCounts(){stats();document.querySelectorAll('#list .sh').forEach((h,i)=>{});
-  const shown=S.filter(s=>tab==='all'||tab===s.id);
-  document.querySelectorAll('#list .sh span').forEach((sp,i)=>{const st=stat(chs(shown[i]));sp.textContent=`${st.d} / ${st.t}`})}
-L.addEventListener('input',e=>{if(e.target.dataset.a==='notetxt'){const{c}=find(e.target.dataset.id);c.note=e.target.value;save()}});
-L.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
-  if(a==='note'){open.has(id)?open.delete(id):open.add(id);render()}
-  else if(a==='del'){const{u}=find(id);u.chapters=u.chapters.filter(c=>c.id!==id);save();render()}
-  else if(a==='udel'){const{s}=find(id);ask('Remove this unit and all its chapters?',()=>{s.units=s.units.filter(u=>u.id!==id);save();render()})}
-  else if(a==='addch'){const i=b.previousElementSibling,v=i.value.trim();if(!v)return;find(id).u.chapters.push(C(v));save();render()}
-  else if(a==='addu'){const i=b.previousElementSibling,v=i.value.trim();if(!v)return;S.find(s=>s.id===id).units.push(U(v,[]));save();render()}
+
+// Notes save as you type.
+listEl.addEventListener('input', (event) => {
+  if (event.target.dataset.a !== 'notetxt') return;
+  const { chapter } = findById(event.target.dataset.id);
+  chapter.note = event.target.value;
+  saveProgress();
 });
-L.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-add],[data-addu]'))e.target.nextElementSibling.click()});
-$('tabs').addEventListener('click',e=>{const t=e.target.closest('.tab');if(!t)return;tab=tab===t.dataset.t?'all':t.dataset.t;render()});
-$('flt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;flt=b.dataset.f;
-  document.querySelectorAll('#flt button').forEach(x=>x.classList.toggle('on',x===b));render()});
-$('q').addEventListener('input',render);
-$('editBtn').onclick=()=>{edit=!edit;$('editBtn').classList.toggle('on',edit);$('editBtn').textContent=edit?'✓ Done editing':'✎ Edit syllabus';render()};
-let pending=null;
-function ask(t,fn){$('mtxt').textContent=t;pending=fn;$('modal').classList.add('show')}
-$('mno').onclick=()=>{$('modal').classList.remove('show');pending=null};
-$('myes').onclick=()=>{$('modal').classList.remove('show');if(pending)pending();pending=null};
-$('resetBtn').onclick=()=>ask('Reset everything? This clears all checkmarks, statuses and notes, and restores the original syllabus.',()=>{S=defaults();open.clear();tab='all';flt='all';edit=false;$('q').value='';
-  $('editBtn').textContent='✎ Edit syllabus';$('editBtn').classList.remove('on');document.querySelectorAll('#flt button').forEach(x=>x.classList.toggle('on',x.dataset.f==='all'));save();render()});
+
+// Buttons: open notes, delete, add.
+listEl.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-a]');
+  if (!button) return;
+  const action = button.dataset.a;
+  const id = button.dataset.id;
+
+  if (action === 'note') {
+    openNotes.has(id) ? openNotes.delete(id) : openNotes.add(id);
+    render();
+  } else if (action === 'del') {
+    const { unit } = findById(id);
+    unit.chapters = unit.chapters.filter((chapter) => chapter.id !== id);
+    saveProgress();
+    render();
+  } else if (action === 'udel') {
+    const { subject } = findById(id);
+    confirmAction('Remove this unit and all its chapters?', () => {
+      subject.units = subject.units.filter((unit) => unit.id !== id);
+      saveProgress();
+      render();
+    });
+  } else if (action === 'addch') {
+    const name = button.previousElementSibling.value.trim();
+    if (!name) return;
+    findById(id).unit.chapters.push(makeChapter(name));
+    saveProgress();
+    render();
+  } else if (action === 'addu') {
+    const name = button.previousElementSibling.value.trim();
+    if (!name) return;
+    subjects.find((subject) => subject.id === id).units.push(makeUnit(name, []));
+    saveProgress();
+    render();
+  }
+});
+
+// Pressing Enter in an "add" box clicks its Add button.
+listEl.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && event.target.matches('[data-add],[data-addu]')) {
+    event.target.nextElementSibling.click();
+  }
+});
+
+// ---------- Events: toolbar ----------
+
+// Clicking a subject card shows only that subject; clicking it again shows all.
+byId('tabs').addEventListener('click', (event) => {
+  const card = event.target.closest('.tab');
+  if (!card) return;
+  activeSubject = activeSubject === card.dataset.t ? 'all' : card.dataset.t;
+  render();
+});
+
+function setFilter(filter) {
+  activeFilter = filter;
+  document.querySelectorAll('#flt button').forEach((button) => button.classList.toggle('on', button.dataset.f === filter));
+}
+
+byId('flt').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  setFilter(button.dataset.f);
+  render();
+});
+
+byId('q').addEventListener('input', render);
+
+function setEditMode(on) {
+  editMode = on;
+  byId('editBtn').classList.toggle('on', on);
+  byId('editBtn').textContent = on ? '✓ Done editing' : '✎ Edit syllabus';
+}
+
+byId('editBtn').onclick = () => { setEditMode(!editMode); render(); };
+
+// ---------- Confirmation dialog ----------
+
+let pendingAction = null;
+
+function confirmAction(message, onConfirm) {
+  byId('mtxt').textContent = message;
+  pendingAction = onConfirm;
+  byId('modal').classList.add('show');
+}
+
+byId('mno').onclick = () => { byId('modal').classList.remove('show'); pendingAction = null; };
+byId('myes').onclick = () => {
+  byId('modal').classList.remove('show');
+  if (pendingAction) pendingAction();
+  pendingAction = null;
+};
+
+byId('resetBtn').onclick = () => confirmAction(
+  'Reset everything? This clears all checkmarks, statuses and notes, and restores the original syllabus.',
+  () => {
+    subjects = defaultSyllabus();
+    openNotes.clear();
+    activeSubject = 'all';
+    setFilter('all');
+    setEditMode(false);
+    byId('q').value = '';
+    saveProgress();
+    render();
+  });
+
+// ---------- Start ----------
+
 render();
 </script>
 </body>
