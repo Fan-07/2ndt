@@ -1,0 +1,16 @@
+{
+  "name": "2ndt",
+  "version": "1.0.0",
+  "description": "2nd term chapter progress tracker",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "type": "commonjs",
+  "private": "true",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}
