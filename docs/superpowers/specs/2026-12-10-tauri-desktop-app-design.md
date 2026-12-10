@@ -28,8 +28,8 @@ it on Windows from the GitHub Releases page.
 - PWA on GitHub Pages: no installer, and the user wants a standalone program.
 
 ## Decided
-- **Project folder:** `/home/fawn/Documents/projects/2ndt` is the repo root. Claude has full control of it.
-- **Original file:** `study-tracker.html` moves out of the project to `/home/fawn/Documents/study-tracker.html`
+- **Project folder:** `the project folder` is the repo root. Claude has full control of it.
+- **Original file:** `study-tracker.html` moves out of the project to `~/Documents/study-tracker.html`
   and is kept there as the untouched original. The cleaned-up version lives at `src/index.html`.
 - **Names:** repo `Fan-07/2ndt` (public), npm package `2ndt`, Tauri `productName` "2ndt",
   identifier `io.github.fan-07.2ndt` (it must never change, because saved data is stored under it).

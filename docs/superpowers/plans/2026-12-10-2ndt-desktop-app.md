@@ -16,7 +16,7 @@
 - Identifier: `io.github.fan-07.2ndt`. productName: `2ndt`. npm name: `2ndt`. Window title: `2nd Term Study Tracker`.
 - localStorage key: `2ndt-progress-v1`.
 - The tracker's look and behaviour stay as they are. Only names, comments and the storage key change.
-- The project root is `/home/fawn/Documents/projects/2ndt`. The original HTML moves to `/home/fawn/Documents/study-tracker.html`, untouched.
+- The project root is `the project folder`. The original HTML moves to `~/Documents/study-tracker.html`, untouched.
 - Releases are created as **drafts**. The user publishes them.
 
 ## Review Focus
@@ -32,13 +32,13 @@
 ### Task 1: Project setup and readable tracker page
 
 **Files:**
-- Move: `study-tracker.html` → `/home/fawn/Documents/study-tracker.html` (the original, kept as is)
+- Move: `study-tracker.html` → `~/Documents/study-tracker.html` (the original, kept as is)
 - Create: `src/index.html` (readable rewrite), `.gitignore`
 
 - [ ] **Step 1:** `git init -b main`. Add a `.gitignore` with `node_modules/`, `src-tauri/target/`, `src-tauri/gen/`.
-- [ ] **Step 2:** Copy the original to `src/index.html`, then `mv study-tracker.html /home/fawn/Documents/study-tracker.html`.
+- [ ] **Step 2:** Copy the original to `src/index.html`, then `mv study-tracker.html ~/Documents/study-tracker.html`.
 - [ ] **Step 3:** In `src/index.html`, rename the identifiers to descriptive ones and add short comments for each section (state, rendering, events, modal). Use these names: `S`→`subjects`, `C`→`makeChapter`, `U`→`makeUnit`, `$`→`byId`, `chs`→`chaptersOf`, `stat`→`progressOf`, `esc`→`escapeHtml`, `KEY`→`STORAGE_KEY` (value `2ndt-progress-v1`), `uid`→`newId`, `tab`→`activeSubject`, `flt`→`activeFilter`, `edit`→`editMode`, `open`→`openNotes`, `find`→`findById`, `ask`→`confirmAction`, `match`→`matchesFilter`, `chHTML`→`chapterHtml`, `L`→`listEl`. Also give the `{d,t,p}` progress fields readable names, and give `n`, `q` and the other local names clear ones. Drop the dead code (the empty `if` in render, and the empty `forEach` in renderCounts). Leave the CSS class names and the markup as they are.
-- [ ] **Step 4: Verify:** extract the script and syntax-check it: `sed -n '/<script>/,/<\/script>/p' src/index.html | sed '1d;$d' > /tmp/claude-1000/s/613421555234/scratchpad/app.js && node --check …/app.js` → no output. `grep -ri studytracker src/` → nothing. `grep -c 'escapeHtml(' src/index.html` → at least as many calls as the original had `esc(` calls.
+- [ ] **Step 4: Verify:** extract the script and syntax-check it: `sed -n '/<script>/,/<\/script>/p' src/index.html | sed '1d;$d' > /tmp/app.js && node --check …/app.js` → no output. `grep -ri studytracker src/` → nothing. `grep -c 'escapeHtml(' src/index.html` → at least as many calls as the original had `esc(` calls.
 - [ ] **Step 5:** Commit: `feat: readable tracker page in src/`.
 
 ### Task 2: Tauri shell and local Linux build
