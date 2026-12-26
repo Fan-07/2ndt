@@ -295,6 +295,7 @@
     const { only } = step();
     const controls = (scene().controls || []).filter(({ key }) => !only || only.includes(key));
     byId('controls').hidden = !controls.length;
+    byId('controls').classList.toggle('many', controls.length > 3);
     byId('controls').innerHTML = controls.map((control) => {
       if (control.options) {
         const locked = waiting() && step().hold ? step().hold[control.key] : -1;

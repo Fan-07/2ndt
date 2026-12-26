@@ -96,6 +96,9 @@ nav button:disabled{opacity:.4}
   .controls label,.choice button{font-size:15px}
   .controls input{height:28px}
   .choice button{padding:0 7px}
+  .controls.many{flex-wrap:wrap;gap:4px 16px}
+  .controls.many .choice{gap:4px}.controls.many .choice button{padding:0 4px}
+  .controls.many label,.controls.many .choice{flex:1 1 40%}
   .balance{font-size:15px;padding:6px 16px;min-height:34px}
   .under{padding:6px 16px 8px;font-size:15px}
   .under button{min-height:44px}

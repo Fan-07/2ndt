@@ -776,5 +776,6 @@
     },
   };
 
+  window.Pieces = { cart, shadow };
   window.LawScenes = { ball, puck, carts, busStart, busBrake, turn, toss, secondLaw, fanOff, skaters, collide, crash };
 })();
