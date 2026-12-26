@@ -122,6 +122,30 @@
     },
   });
 
+  // ---------- n equal resistors, in a row and side by side ----------
+  const many = scene({
+    still: true, duration: 1, start: { n: 3 },
+    controls: [{ key: 'n', label: 'Number of resistors, n', min: 1, max: 6, step: 1, unit: '' }],
+    levels: () => ({ air: 0.03, tone: 260 }),
+    status: (t, p) => (p.solved ? `${p.n}R is ${p.n * p.n} times R/${p.n}` : `${p.n} equal resistors, both ways`),
+    draw(c, w, h, t, p) {
+      backdrop(c, w, h);
+      const { n } = p;
+      const side = w * 0.58 / 2;
+      const [x1, x2, y] = [w * 0.31, w * 0.8, h * 0.5];
+      const m = Math.min(w / 13, h / 6.4);
+      K.shape(c, [[x1 - side, y], [x1 + side, y]], K.wireColor, 2.5);
+      for (let i = 0; i < n; i++) K.part(c, 'resistor', x1 + ((i + 0.5) / n - 0.5) * 2 * side * 0.94, y, Math.min(2 * m, 2 * side * 0.94 / n));
+      const gap = Math.min(0.95 * m, h * 0.6 / n);
+      const tall = gap * (n - 1) / 2;
+      for (const s of [-1, 1]) K.shape(c, [[x2 + s * 1.2 * m, y - tall], [x2 + s * 1.2 * m, y + tall]], K.wireColor, 2.5);
+      K.shape(c, [[x2 - 1.7 * m, y], [x2 - 1.2 * m, y]], K.wireColor, 2.5); K.shape(c, [[x2 + 1.2 * m, y], [x2 + 1.7 * m, y]], K.wireColor, 2.5);
+      for (let i = 0; i < n; i++) { K.shape(c, [[x2 - 1.2 * m, y - tall + i * gap], [x2 + 1.2 * m, y - tall + i * gap]], K.wireColor, 2.5); K.part(c, 'resistor', x2, y - tall + i * gap, 1.9 * m); }
+      say(c, p.solved ? (n === 1 ? 'R' : `${n}R`) : 'Series', x1, h * 0.9, w, { color: C.force });
+      say(c, p.solved ? (n === 1 ? 'R' : `R/${n}`) : 'Parallel', x2, h * 0.9, w, { color: C.force });
+    },
+  });
+
   // The disguised circuit stays in disguise until the working is done.
   const disguise = scene({
     still: true, duration: 1,
@@ -234,14 +258,14 @@
       scene: 'side', begin: 5, params: { a: 2, b: 3, guessed: true }, only: [], status: '2 Ω, 3 Ω and 5 Ω on 10 V',
       title: 'Three in parallel',
       text: ['Resistors of 2 Ω, 3 Ω and 5 Ω are in parallel on 10 V. Find the total resistance, and the current and voltage of each.'],
-      solve: { ask: 'Your notes stop after the total resistance. Work out all of it, then check.', lines: [
+      solve: { lines: [
         ['Parallel, so add the reciprocals', '<<1|R_(p)>> = <<1|2>> + <<1|3>> + <<1|5>> = <<31|30>>'],
         ['Turn it over', 'R_(p) = <<30|31>> ≈ 0.97 Ω'],
         ['Voltage', '10 V across each one'],
         ['Currents', '<<10|2>> = 5 A, <<10|3>> = 3.33 A, <<10|5>> = 2 A'],
         ['Total', '5 + 3.33 + 2 = 10.33 A'],
         ['Check', '<<10 V|0.97 Ω>> ≈ 10.3 A'],
-      ], end: 'The total is below 2 Ω, the smallest of the three. It always has to be.' },
+      ], end: 'The total is below 2 Ω, the smallest of the three. It always has to be. Your notes get 10.41 A, because 0.968 was cut to 0.96 before dividing. Adding the three currents avoids that.' },
     },
     {
       scene: 'net', params: { net: [{ side: [{ r: '3 Ω', i: '0.8 A', given: true }, { r: '6 Ω', i: '0.4 A' }] }, { r: '4 Ω', i: '1.2 A' }], cell: 'V = ?', done: '1.2 A in total, 7.2 V from the cell' },
@@ -359,6 +383,30 @@
         ['A resistance can’t be negative', 'R = 2 Ω'],
       ], end: 'Drag the graph to add sections one at a time. After five of them you can hardly tell it from the endless one.' },
     },
+    {
+      scene: 'many',
+      title: 'Largest against smallest',
+      text: ['You have n wires, each of resistance R. Combine all of them, once to get the largest resistance and once to get the smallest. What’s the ratio of the two?'],
+      solve: { ask: 'Which way of joining them gives the most, and which the least? Try a few values of n.', lines: [
+        ['Largest: all in series', 'R_(s) = R + R + … = nR'],
+        ['Smallest: all in parallel', '<<1|R_(p)>> = <<n|R>>, so R_(p) = <<R|n>>'],
+        ['Ratio', '<<R_(s)|R_(p)>> = nR × <<n|R>> = n^(2)'],
+      ], end: 'So the ratio is n² : 1. Ten 1 Ω wires can make anything from 0.1 Ω to 10 Ω.' },
+    },
+    {
+      scene: 'net', params: { net: { side: [[{ side: [{ r: '1 Ω', i: '1.2 A' }, { r: '4 Ω', i: '0.3 A' }] }, { r: '3.2 Ω', i: '1.5 A' }], { r: '12 Ω', i: '0.5 A' }] }, cell: '6 V', done: '3 Ω in all, 2 A from the battery' },
+      title: 'All the way in and back out',
+      text: ['R_(1) = 1 Ω and R_(2) = 4 Ω are in parallel, followed by R_(3) = 3.2 Ω. All of that is in parallel with R_(4) = 12 Ω, on a 6 V battery. Find the effective resistance, the p.d. across R_(1) and the current in R_(2).'],
+      solve: { ask: 'Go in to get the total resistance. Then come back out with currents.', lines: [
+        ['R_(1) and R_(2)', '<<1 × 4|1 + 4>> = 0.8 Ω'],
+        ['With R_(3) in series', '0.8 + 3.2 = 4 Ω'],
+        ['In parallel with R_(4)', 'R = <<4 × 12|4 + 12>> = 3 Ω'],
+        ['Current in the upper branch, which has the full 6 V', 'I = <<6|4>> = 1.5 A'],
+        ['p.d. across R_(1), the same as across R_(2)', 'V = 1.5 × 0.8 = 1.2 V'],
+        ['Current in R_(2)', 'I_(2) = <<1.2|4>> = 0.3 A'],
+      ], end: 'Check with the battery: <<6|3>> = 2 A in total, and 1.5 A + 0.5 A through the 12 Ω is 2 A.' },
+      note: 'Example 11 in your notes',
+    },
   ];
 
   const cellSteps = [
@@ -396,12 +444,26 @@
         ['Brighter', 'In series the 25 W bulb, in parallel the 100 W bulb'],
       ], end: 'In series both together give only 20 W. The large resistance of the small bulb holds the current back for both.' },
     },
+    {
+      scene: 'net', params: { net: [{ side: [{ r: '3 Ω', i: '0.8 A', given: true }, { r: '6 Ω', i: '0.4 A' }] }, { r: '8 Ω', i: '1.2 A' }], cell: '24 V, r = ?', done: 'r = 10 Ω, and 12 V reach the circuit' },
+      title: 'Internal resistance from one current',
+      text: ['3 Ω and 6 Ω are in parallel, followed by 8 Ω, on a cell with an EMF of 24 V. The current in the 3 Ω is 0.8 A. Find the internal resistance of the cell.'],
+      solve: { lines: [
+        ['Voltage across the pair', 'V = 0.8 × 3 = 2.4 V'],
+        ['Current in the 6 Ω', 'I_(2) = <<2.4|6>> = 0.4 A'],
+        ['Current from the cell', 'I = 0.8 + 0.4 = 1.2 A'],
+        ['External resistance', 'R = <<3 × 6|3 + 6>> + 8 = 10 Ω'],
+        ['From E = I(R + r)', 'r = <<24|1.2>> − 10 = 10 Ω'],
+        ['Terminal p.d.', 'V = IR = 1.2 × 10 = 12 V'],
+      ], end: 'Half of the 24 V is lost inside the cell, because r is as large as the whole circuit outside.' },
+      note: 'Example 19 in your notes',
+    },
   ];
 
   window.Parts = {
     ...window.Parts,
     resistanceSums: { title: 'Numericals: current and resistance', scenes: { rod, stretch, warm }, steps: resistanceSteps },
-    combinationSums: { title: 'Numericals: combinations', scenes: { series, side, net, triangle, disguise, meter, bridge, ladder }, steps: combinationSteps },
-    cellSums: { title: 'Numericals: cells and heating', scenes: { rod, loop, bulbs }, steps: cellSteps },
+    combinationSums: { title: 'Numericals: combinations', scenes: { series, side, net, triangle, disguise, meter, bridge, ladder, many }, steps: combinationSteps },
+    cellSums: { title: 'Numericals: cells and heating', scenes: { rod, loop, bulbs, net }, steps: cellSteps },
   };
 })();

@@ -30,7 +30,7 @@
     groups: [
       {
         name: 'Electricity: electrostatics',
-        lessons: ['charge', 'coulomb', 'field', 'gauss', 'forceSums', 'potential', 'potentialSums'].map(part).concat({ title: 'Capacitor' }),
+        lessons: ['charge', 'coulomb', 'field', 'gauss', 'forceSums', 'potential', 'potentialSums', 'capacitor', 'capacitorSums'].map(part),
       },
       {
         name: 'Electricity: DC circuits',

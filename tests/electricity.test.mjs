@@ -89,6 +89,8 @@ test('the answers in the numericals follow from the numbers in the questions', (
   near(7 * (parallel(6, 8) + 25) / 20, 9.95);
   near(parallel(5, 30, 10), 3); near(parallel(7, 30), 5.68);
   near(parallel(parallel(4, 2), 2 * parallel(1, 2)), 0.667);
+  near(parallel(parallel(1, 4) + 3.2, 12), 3); near(1.5 * parallel(1, 4) / 4, 0.3);
+  near(24 / (0.8 + 0.8 * 3 / 6) - (parallel(3, 6) + 8), 10);
   near(100 * 800 / 2800, 28.6);
   const read = 5 * parallel(50, 1000) / (parallel(50, 1000) + 60);
   near(read, 2.21); near((250 / 110 - read) / (250 / 110), 0.026, 0.03);
@@ -114,5 +116,50 @@ test('everything in the DC circuit notes is in a lesson', () => {
   said('combinations', 'Rs = R1 + R2', '1/Rp = 1/R1', 'potential divider', 'R1/R1 + R2', 'R2/R1 + R2', 'equivalent resistance');
   said('cells', 'electromotive force', 'isn’t a force', '1.5 J', 'terminal potential difference', 'electrolyte', 'concentration', 'E = I(R + r)', '(E/V − 1)R', 'discharging', 'Being charged', 'cause', 'H = I2Rt', '4.18', 'room heater', 'electric blanket', 'oven', 'heating rod', 'nichrome', 'Lead and tin', 'P ∝ R', 'P ∝ 1/R', 'P = W/t', 'Strain gauge', 'Thermistor', 'Light sensor');
   const count = (id) => lessons.find((one) => one.id === id).steps.length;
-  assert.deepEqual(['forceSums', 'potentialSums', 'resistanceSums', 'combinationSums', 'cellSums'].map(count), [17, 9, 8, 12, 3]);
+  assert.deepEqual(['forceSums', 'potentialSums', 'resistanceSums', 'combinationSums', 'cellSums'].map(count), [17, 9, 8, 14, 4]);
+});
+
+test('the capacitor pictures follow the formulas', () => {
+  const Facts = vm.runInContext('CapacitorFacts', box);
+  const { EPS0, K } = Electric;
+  // Isolated balls: a football, the Earth, the Sun, and the ball that would have 1 F.
+  near(0.11 / K, 12.2e-12); near(6.4e6 / K, 711e-6); near(7e8 / K, 0.078); near(K / 7e8, 12.9);
+  near(Facts.ballVolts(10, 9) / Facts.ballVolts(10, 27), 3);
+  // Flat plates: 100 cm² and 1 mm; and the area needed for 1 F.
+  near(EPS0 * 1e-2 / 1e-3 * 1e12, Facts.flat({ A: 1, d: 1 }));
+  near(1e-3 / EPS0 / 1e6, 113);
+  const start = Facts.plateState({ A: 2, d: 1, off: 1 });
+  const alone = Facts.plateState({ A: 2, d: 2, off: 1 });
+  const wired = Facts.plateState({ A: 2, d: 2, off: 0 });
+  near(alone.Q, start.Q); near(alone.V, 2 * start.V); near(alone.E, start.E); near(alone.Q * alone.V, 2 * start.Q * start.V);
+  near(wired.V, start.V); near(wired.Q, start.Q / 2); near(wired.E, start.E / 2);
+  // In a row and side by side
+  near(Facts.serial(3, 6), 2); near(Facts.serial(1, 5), 0.833); near(12 * Facts.serial(1, 5) / 1, 10);
+  // Sharing charge
+  const two = { c1: 4, v1: 9, c2: 2, v2: 0 };
+  near(Facts.settled(two), 6); near(Facts.stored(two, [9, 0]), 162); near(Facts.stored(two, [6, 6]), 108);
+  near(4 * 2 * 9 ** 2 / (2 * 6), 162 - 108);
+  // Dielectrics
+  const paper = Facts.slabState(10, { slab: 0, off: 1 });
+  near(paper.cap, 300); near(paper.V, 33.3); near(Facts.slabState(10, { slab: 0, off: 0 }).Q, 30);
+  near(Facts.partState(5, { fill: 1 }), 200); near(Facts.partState(6, { fill: 0 }), 200);
+});
+
+test('the capacitor numericals are right', () => {
+  const { EPS0 } = Electric;
+  const { serial } = vm.runInContext('CapacitorFacts', box);
+  near(27 / Math.cbrt(27) * 10, 90);
+  const C = EPS0 * 0.02 / 2e-3;
+  near(C, 88.5e-12); near(C * 100, 8.85e-9); near(C * 1e4 / 2, 4.4e-7);
+  near(serial(2 + 3, 5) * 12, 30);
+  near(6 + 3, 9); near(serial(6, 3), 2);
+  near(0.5 * 100e-6 * 300 ** 2, 4.5);
+  near(24 / 8, 3); near(96 - 0.5 * 8 * 9, 60);
+  near(0.5 * 1e-8 * 100 / 6, 8.3e-8); near(0.5 * 600e-12 * 1e4, 3e-6);
+});
+
+test('the capacitor chapter covers the syllabus', () => {
+  said('capacitor', 'C = Q/V', 'farad', 'μF', 'pF', '4πε0R', '[M−1L−2T4A2]', 'Principle of a capacitor', 'induction', 'ε0A/d', 'Gauss', 'C = C1 + C2', '1/C = 1/C1 + 1/C2', '½QV', '½CV2', 'Q2/2C', 'area under the graph', '½ε0E2', 'Common potential', 'C1C2(V1 − V2)2', 'polar', 'Non-polar', 'polarization', 'induced charge', 'dielectric constant', 'kε0A/d', 'd − t', 'D = ε0E + P', 'displacement', 'susceptibility', 'flash', 'radio', 'touch screen');
+  const count = (id) => lessons.find((one) => one.id === id).steps.length;
+  assert.deepEqual(['capacitor', 'capacitorSums'].map(count), [21, 9]);
 });
