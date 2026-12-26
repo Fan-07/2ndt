@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Physics</title>
+<meta name="claude:search" content="Interactive physics lessons for grade 11, theory in the order of the class notes with moving scenes, things to drag, graphs and sound. Electrostatics: charge, Coulomb's law, electric field, flux and Gauss's law, potential. DC circuits: current, Ohm's law and resistance, combinations of resistors, cells, heating and sensors. Numericals worked one line at a time. Dynamics: Newton's laws and inertia, weight in a lift.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<main>
+  <section class="stage" aria-label="Moving picture">
+    <div class="view">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div class="reading" id="reading" hidden></div>
+    </div>
+    <p class="balance" id="balance" hidden></p>
+    <div class="controls" id="controls" hidden></div>
+    <div class="track">
+      <canvas id="trace" aria-hidden="true"></canvas>
+      <input type="range" id="scrub" min="0" max="1" step="0.01" value="0" aria-label="Move through time">
+    </div>
+    <div class="under">
+      <button id="play" type="button">Play</button>
+      <span id="moment"></span>
+      <button id="sound" type="button" aria-pressed="true" aria-label="Sound is on">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z" fill="currentColor"/><path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="cross" d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </section>
+  <section class="talk">
+    <header>
+      <button id="contents" type="button" aria-expanded="false">All parts</button>
+      <h1 id="lesson"></h1>
+      <span id="place"></span>
+    </header>
+    <div id="step" aria-live="polite"></div>
+    <nav id="nav">
+      <button id="back" type="button">Back</button>
+      <button id="next" type="button">Next</button>
+    </nav>
+  </section>
+</main>
+<script src="shared/draw.js"></script>
+<script src="shared/sound.js"></script>
+<script src="electricity/physics.js"></script>
+<script src="electricity/kit.js"></script>
+<script src="electricity/charge.js"></script>
+<script src="electricity/coulomb.js"></script>
+<script src="electricity/field.js"></script>
+<script src="electricity/gauss.js"></script>
+<script src="electricity/potential.js"></script>
+<script src="electricity/electrostatics-numericals.js"></script>
+<script src="electricity/current.js"></script>
+<script src="electricity/resistance.js"></script>
+<script src="electricity/combinations.js"></script>
+<script src="electricity/cells.js"></script>
+<script src="electricity/circuits-numericals.js"></script>
+<script src="dynamics/motion.js"></script>
+<script src="dynamics/ride.js"></script>
+<script src="dynamics/laws-scenes.js"></script>
+<script src="dynamics/laws-steps.js"></script>
+<script src="dynamics/lift-scenes.js"></script>
+<script src="dynamics/lift-steps.js"></script>
+<script src="contents.js"></script>
+<script src="shared/player.js"></script>
+</body>
+</html>

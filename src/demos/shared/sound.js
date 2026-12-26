@@ -70,13 +70,21 @@
     squealGain.gain.value = 0;
     squeal.connect(squealGain).connect(master);
     squeal.start();
-    return { saws, muffle, engineGain, band, airGain, squeal, squealGain };
+    // Hum: a soft note that rises with whatever the scene measures (a force, a field, a current).
+    const hum = ctx.createOscillator();
+    hum.type = 'sine';
+    hum.frequency.value = 160;
+    const humGain = ctx.createGain();
+    humGain.gain.value = 0;
+    hum.connect(humGain).connect(master);
+    hum.start();
+    return { saws, muffle, engineGain, band, airGain, squeal, squealGain, hum, humGain };
   }
 
-  // levels: { engine, pitch, air, tone, squeal }, each 0 to 1 except tone and pitch in Hz.
+  // levels: { engine, pitch, air, tone, squeal, hum, note }, each 0 to 1 except tone, pitch and note in Hz.
   function follow(levels) {
     if (!ctx) return;
-    const { engine = 0, pitch = 45, air = 0, tone = 500, squeal = 0 } = levels || {};
+    const { engine = 0, pitch = 45, air = 0, tone = 500, squeal = 0, hum = 0, note = 160 } = levels || {};
     const at = ctx.currentTime;
     const glide = (param, value, time = 0.06) => param.setTargetAtTime(value, at, time);
     steady.saws.forEach((saw) => glide(saw.frequency, pitch));
@@ -86,6 +94,8 @@
     glide(steady.airGain.gain, air * 0.5);
     glide(steady.squeal.frequency, 1250 + squeal * 420);
     glide(steady.squealGain.gain, squeal * 0.035, 0.03);
+    glide(steady.hum.frequency, note, 0.04);
+    glide(steady.humGain.gain, hum * 0.16);
   }
 
   function tone(freq, to, length, volume, type = 'sine', delay = 0) {
@@ -128,6 +138,11 @@
     crash() { tone(80, 38, 0.4, 0.9); burst(500, 0.5, 0.35, 0.7); burst(3200, 1.5, 0.18, 0.3, 'bandpass', 0.02); },
     snap() { burst(2400, 1, 0.12, 0.7); tone(1400, 180, 0.3, 0.35, 'triangle'); },
     arrive() { tone(880, 878, 0.7, 0.22); tone(660, 659, 0.9, 0.22, 'sine', 0.28); },
+    zap() { burst(3800, 0.8, 0.09, 0.5, 'highpass'); tone(2200, 240, 0.12, 0.2, 'sawtooth'); burst(1700, 2, 0.16, 0.3, 'bandpass', 0.05); },
+    hop() { tone(760, 980, 0.05, 0.12); },
+    click() { burst(2200, 3, 0.03, 0.5); tone(260, 180, 0.05, 0.3, 'triangle'); },
+    pop() { tone(420, 90, 0.12, 0.5); burst(1500, 0.7, 0.07, 0.4); },
+    rub() { burst(2600, 0.5, 0.3, 0.13); },
     tick() { tone(620, 520, 0.035, 0.12, 'triangle'); },
     right() { tone(523, 523, 0.22, 0.2, 'triangle'); tone(784, 784, 0.4, 0.2, 'triangle', 0.12); },
     other() { tone(330, 311, 0.25, 0.2, 'triangle'); },

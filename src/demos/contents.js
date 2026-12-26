@@ -1,4 +1,4 @@
-// The chapter: theory first, in the order of the class notes, then the practical examples.
+// Everything there is to study, in the order of the class notes: theory first, then numericals and practical examples.
 // A lesson without steps hasn't been made yet; it's listed so the whole chapter can be seen.
 //
 // Fields of a step:
@@ -11,30 +11,39 @@
 //   answer       control values to switch to after the guess
 //   lines        a short derivation, one line under another
 //   solve        a numerical, opened one line at a time
+//   params       control values this step starts with
+//   only         which of the scene's controls to show
+//   begin        where the graph starts, for scenes where it isn't time
+//   settle       where the graph goes after the guess, for the same scenes
 // In the text, [[...]] is a push and {{...}} is gravity; they get the arrows' colours.
+// <<a|b>> is a fraction, ^(...) is raised and _(...) is lowered.
 (function () {
   const partTimes = (step) => {
     if (step.ride === 'dial') return { ...step, scene: 'dial', begin: LiftScenes.dial.fromAcceleration(step.start || 0) };
     const { starts, parts } = LiftRide[step.ride];
     return { ...step, scene: step.ride, from: starts[step.from], to: starts[step.to] + parts[step.to].time, lead: 0 };
   };
+  const part = (id) => ({ id, title: id, ...Parts[id] });
   window.Chapter = {
-    title: 'Dynamics',
+    title: 'Physics',
     groups: [
       {
-        name: 'Theory',
+        name: 'Electrostatics',
+        lessons: ['charge', 'coulomb', 'field', 'gauss', 'forceSums', 'potential', 'potentialSums'].map(part).concat({ title: 'Capacitor' }),
+      },
+      {
+        name: 'DC circuits',
+        lessons: ['current', 'resistance', 'resistanceSums', 'combinations', 'combinationSums', 'cells', 'cellSums'].map(part),
+      },
+      {
+        name: 'Dynamics',
         lessons: [
           { id: 'laws', title: 'Newton’s laws and inertia', scenes: LawScenes, steps: LawSteps },
           { title: 'Momentum and impulse' },
           { title: 'Free body diagrams' },
           { title: 'Friction' },
           { title: 'Torque and equilibrium' },
-        ],
-      },
-      {
-        name: 'Practical examples',
-        lessons: [
-          { id: 'lift', title: 'Weight in a lift', scenes: LiftScenes, steps: LiftSteps.map(partTimes) },
+          { id: 'lift', title: 'Practical example: weight in a lift', scenes: LiftScenes, steps: LiftSteps.map(partTimes) },
         ],
       },
     ],

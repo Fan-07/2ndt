@@ -23,6 +23,7 @@ button:disabled{cursor:default}
 .view{position:relative;flex:1;min-height:0}
 canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 .reading{position:absolute;left:16px;top:16px;background:var(--push);color:#1d1a08;padding:6px 14px 8px;border-radius:4px;line-height:1.1}
+.reading.right{left:auto;right:16px}
 .reading span{display:block;font-size:14px}
 .reading b{font:600 44px/1 'Barlow Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
 .balance{margin:0;padding:10px 20px;background:var(--shaft-deep);font-size:17px;line-height:1.35;min-height:44px}
@@ -36,10 +37,10 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 .under #sound{min-width:48px;padding:0;display:grid;place-items:center;background:none;color:var(--on-shaft)}
 #sound[aria-pressed=true] .cross,#sound[aria-pressed=false] .waves{display:none}
 .controls{display:flex;gap:24px;padding:8px 20px;background:var(--shaft-deep)}
-.controls label{flex:1;font-size:16px}
+.controls label{flex:1 1 90px;min-width:90px;font-size:16px;white-space:nowrap}
 .controls input{display:block;width:100%;height:32px;margin:0;accent-color:var(--push)}
-.choice{display:flex;flex:1;gap:6px}
-.choice button{flex:1 1 auto;background:none;border:2px solid #2f7b7d;border-radius:4px;padding:0 8px;font-size:16px}
+.choice{display:flex;flex:1 1 auto;min-width:0;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+.choice button{flex:1 0 auto;white-space:nowrap;background:none;border:2px solid #2f7b7d;border-radius:4px;padding:0 8px;font-size:16px}
 .choice button[aria-pressed=true]{background:var(--on-shaft);border-color:var(--on-shaft);color:#0b3c3e}
 .choice button:disabled{opacity:.45}
 
@@ -55,6 +56,7 @@ h3{font-size:20px;margin:26px 0 0}
 ol.contents li::before{content:counter(part);width:28px;font-weight:600;color:var(--soft)}
 .contents button,.later{flex:1;display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left;min-height:52px;background:none;border:0;padding:6px 0;font-weight:600}
 .contents small{font-weight:400;font-size:15px;color:var(--soft);text-align:right}
+.contents .again{flex:none;min-height:44px;padding:0 0 0 20px;color:var(--good);font-size:15px}
 .later{color:var(--soft)}
 h2{font-size:clamp(28px,3.2vw,40px);line-height:1.08;font-weight:600;margin:28px 0 14px;text-wrap:balance}
 h2:focus{outline:0}
@@ -75,7 +77,11 @@ h2:focus{outline:0}
 .note{color:var(--soft);font-size:15px}
 .lines{list-style:none;margin:18px 0;padding:0;border-top:1px solid var(--line)}
 .lines li{padding:10px 0;border-bottom:1px solid var(--line)}
-.lines span{display:block;color:var(--soft);font-size:15px}
+sup,sub{font-size:.72em;line-height:0}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25;margin:0 .15em}
+.frac span:last-child{border-top:1.5px solid currentColor;padding-top:1px}
+.frac i{position:absolute;opacity:0} /* so a copied or spoken fraction still says "/" */
+.lines>li>span:first-child{display:block;color:var(--soft);font-size:15px}
 .main{background:var(--shaft);color:#fff;border:0;border-radius:4px;padding:0 20px;margin:4px 0 14px}
 nav{display:flex;justify-content:space-between;gap:12px;padding-top:20px}
 nav button{border-radius:4px;padding:0 24px;border:2px solid var(--line);background:none}
@@ -89,11 +95,12 @@ nav button:disabled{opacity:.4}
   .controls{padding:6px 16px;gap:16px}
   .controls label,.choice button{font-size:15px}
   .controls input{height:28px}
-  .choice button{padding:0 4px}
+  .choice button{padding:0 7px}
   .balance{font-size:15px;padding:6px 16px;min-height:34px}
   .under{padding:6px 16px 8px;font-size:15px}
   .under button{min-height:44px}
   .reading{left:12px;top:12px;padding:4px 10px 6px}
+  .reading.right{left:auto;right:12px}
   .reading b{font-size:34px}
   .talk{padding:16px 20px 28px;max-width:none}
   h2{margin-top:16px}

@@ -2,29 +2,42 @@
 {
   const { C, clamp, text: write, dashed } = Draw;
   const byId = (id) => document.getElementById(id);
-  const SAVE_KEY = '2ndt-dynamics-v1';
-  const OLD_LIFT_KEY = '2ndt-lift-v1'; // from when the lift was the only demo
+  const SAVE_KEY = '2ndt-physics-v1';
+  const OLD_KEY = '2ndt-dynamics-v1'; // from when Dynamics was the only chapter
+  const OLD_LIFT_KEY = '2ndt-lift-v1'; // and before that, the lift was the only demo
   const lessons = Chapter.groups.flatMap((group) => group.lessons).filter((lesson) => lesson.steps);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   // ---------- State ----------
 
-  const blank = () => ({ index: 0, guesses: {}, shownLines: {}, watched: {} });
+  const blank = () => ({ index: 0, guesses: {}, shownLines: {}, watched: {}, asking: false });
   const progress = Object.fromEntries(lessons.map(({ id }) => [id, blank()]));
   let lesson = lessons[0];
   let time = 0;
   let params = {};
   let playing = false;
-  let listing = false; // the chapter's contents are open
+  let listing = false; // the list of all parts is open
 
   const at = () => progress[lesson.id];
   const step = () => lesson.steps[at().index];
   const scene = () => lesson.scenes[step().scene];
   const answered = () => at().guesses[at().index] !== undefined;
   const waiting = () => Boolean(step().options) && !answered();
-  const from = () => step().from || 0;
+  const low = () => scene().low || 0;
+  const from = () => step().from || low();
   const to = () => (step().to === undefined ? scene().duration : step().to);
   const unlocked = () => (scene().still ? scene().duration : waiting() && !step().free ? from() : to());
+
+  const questions = () => lesson.steps.flatMap((one, i) => (one.options ? [i] : []));
+  // The step after this one. While being asked the questions again, everything else is skipped.
+  const following = () => (at().asking ? questions().find((i) => i > at().index) : at().index + 1 < lesson.steps.length ? at().index + 1 : undefined);
+  const nextLesson = () => (at().asking ? undefined : lessons[lessons.indexOf(lesson) + 1]);
+  // What a scene may give away: `guessed` and `solved` are false until the student has had a go.
+  function openAnswers() {
+    const { solve } = step();
+    params.guessed = !step().options || answered();
+    params.solved = !solve || (at().shownLines[at().index] || 0) >= solve.lines.length;
+  }
 
   function save() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ lesson: lesson.id, progress })); } catch { /* storage is off */ }
@@ -38,7 +51,7 @@
     };
     try {
       fill('lift', JSON.parse(localStorage.getItem(OLD_LIFT_KEY)));
-      const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_KEY));
       if (!saved) return;
       for (const id of Object.keys(saved.progress)) fill(id, saved.progress[id]);
       lesson = lessons.find((one) => one.id === saved.lesson) || lesson;
@@ -64,30 +77,41 @@
   // The graph is also the thing you drag.
   const PAD = 20;
   function drawTrace() {
-    const { c, w, h } = fit(byId('trace'));
     const { trace } = scene();
-    const x = (t) => PAD + (w - 2 * PAD) * t / scene().duration;
-    const y = (value) => h - 12 - (h - 42) * (value - trace.min) / (trace.max - trace.min);
+    byId('trace').parentNode.hidden = !trace;
+    if (!trace) return;
+    const { c, w, h } = fit(byId('trace'));
+    const start = low();
+    const [min, max] = [trace.min, trace.max].map((edge) => (typeof edge === 'function' ? edge(params) : edge));
+    const x = (t) => PAD + (w - 2 * PAD) * (t - start) / (scene().duration - start);
+    // A curve that shoots off to infinity is drawn up to the edge of the graph.
+    const y = (value) => h - 12 - (h - 42) * clamp((value - min) / (max - min), -0.02, 1.02);
     const end = unlocked();
     c.fillStyle = C.mid;
-    c.fillRect(PAD, y(Math.max(0, trace.min)) - 0.75, w - 2 * PAD, 1.5);
-    if (trace.mark) {
-      dashed(c, [[PAD, y(trace.mark.value)], [w - PAD, y(trace.mark.value)]], trace.mark.color, 1.5, [5, 5]);
-      write(c, trace.mark.label, scene().still ? PAD : w - PAD, y(trace.mark.value) - 10, { size: 14, color: trace.mark.color, align: scene().still ? 'left' : 'right' });
+    c.fillRect(PAD, y(Math.max(0, min)) - 0.75, w - 2 * PAD, 1.5);
+    const mark = typeof trace.mark === 'function' ? trace.mark(params) : trace.mark;
+    if (mark) {
+      dashed(c, [[PAD, y(mark.value)], [w - PAD, y(mark.value)]], mark.color, 1.5, [5, 5]);
+      write(c, mark.label, scene().still ? PAD : w - PAD, y(mark.value) - 10, { size: 14, color: mark.color, align: scene().still ? 'left' : 'right' });
     }
-    write(c, trace.name, PAD, 14, { size: 14, align: 'left', color: C.snow });
+    write(c, typeof trace.name === 'function' ? trace.name(params) : trace.name, PAD, 14, { size: 14, align: 'left', color: C.snow });
     let right = w - PAD;
     for (const line of trace.lines) {
       if (!line.name) continue;
-      write(c, line.name, right, 14, { size: 14, align: 'right', color: line.color });
-      right -= c.measureText(line.name).width + 14;
+      right -= write(c, line.name, right, 14, { size: 14, align: 'right', color: line.color }) + 14;
     }
     c.lineJoin = 'round';
     c.lineWidth = 3;
     for (const line of trace.lines) {
       c.strokeStyle = line.color;
       c.beginPath();
-      for (let i = 0; i <= 500; i++) { const t = end * i / 500; c[i ? 'lineTo' : 'moveTo'](x(t), y(line.at(t, params))); }
+      let gap = true; // a line may have stretches with no value
+      for (let i = 0; i <= 500; i++) {
+        const t = start + (end - start) * i / 500;
+        const value = line.at(t, params);
+        if (value !== null) c[gap ? 'moveTo' : 'lineTo'](x(t), y(value));
+        gap = value === null;
+      }
       c.stroke();
     }
     if (end < to()) {
@@ -95,16 +119,25 @@
       c.fillRect(x(end), 26, x(to()) - x(end), h - 38);
       write(c, '?', (x(end) + x(to())) / 2, (26 + h - 12) / 2 + 1, { size: 26, face: "'Barlow Condensed'" });
     }
+    // Names go above their dot, or below it where the title or another name is in the way.
+    const taken = { above: -99, below: -99 };
     for (const dot of trace.dots ? trace.dots(params) : []) {
       const dy = y(trace.lines[0].at(dot.t, params));
       c.fillStyle = C.white;
       c.beginPath(); c.arc(x(dot.t), dy, 3.5, 0, 7); c.fill();
-      if (dot.name) write(c, dot.name, x(dot.t), dy + (dot.name === 'IV' ? 13 : -13), { size: 14, align: dot.t < 0.5 ? 'left' : dot.name === 'IV' ? 'left' : 'center' });
+      if (!dot.name) continue;
+      c.font = '600 14px Barlow, sans-serif';
+      const wide = c.measureText(dot.name).width;
+      const left = clamp(x(dot.t) - (dot.name === 'IV' ? 0 : wide / 2), PAD, w - PAD - wide);
+      const row = dot.name === 'IV' || dy < 40 || left < taken.above + 6 ? 'below' : 'above';
+      write(c, dot.name, row === 'below' ? Math.max(left, taken.below + 8) : left, dy + (row === 'below' ? 15 : -13), { size: 14, align: 'left' });
+      taken[row] = left + wide;
     }
     c.fillStyle = C.white;
     c.fillRect(x(time) - 1, 26, 2, h - 36);
     for (const line of trace.lines) {
       const value = line.at(time, params);
+      if (value === null) continue;
       c.fillStyle = C.deep;
       c.beginPath(); c.arc(x(time), y(value), 8, 0, 7); c.fill();
       c.fillStyle = line.color;
@@ -112,21 +145,32 @@
     }
   }
 
+  // Scenes marked `live` keep moving by themselves (electrons, field dots), so they get a clock too.
+  const clock = () => (calm.matches ? 0 : performance.now() / 1000);
+  function drawScene() {
+    const { c, w, h } = fit(byId('scene'));
+    scene().draw(c, w, h, time, params, clock());
+  }
+  function keepAlive() {
+    requestAnimationFrame(keepAlive);
+    if (scene().live && !playing && !calm.matches && !document.hidden) drawScene();
+  }
+
   function draw() {
     const now = scene();
-    const { c, w, h } = fit(byId('scene'));
-    now.draw(c, w, h, time, params);
+    drawScene();
     drawTrace();
-    const status = now.status(time, params);
-    byId('moment').textContent = status;
+    const status = step().status || now.status(time, params);
+    byId('moment').innerHTML = rich(status);
     const box = now.reading && now.reading(time, params);
     byId('reading').hidden = !box;
-    if (box) byId('reading').innerHTML = `<span>${box.name}</span><b>${box.value}</b>`;
+    byId('reading').classList.toggle('right', now.corner === 'right');
+    if (box) byId('reading').innerHTML = `<span>${rich(box.name)}</span><b>${rich(box.value)}</b>`;
     byId('balance').hidden = !now.balance;
-    if (now.balance) byId('balance').innerHTML = now.balance(time, params);
+    if (now.balance) byId('balance').innerHTML = rich(now.balance(time, params));
     const scrub = byId('scrub');
     scrub.value = time;
-    scrub.setAttribute('aria-valuetext', box ? `${status}, ${box.name.toLowerCase()} ${box.value}` : status);
+    scrub.setAttribute('aria-valuetext', plain(box ? `${status}, ${box.name.toLowerCase()} ${box.value}` : status));
   }
 
   // ---------- Playing, with sound ----------
@@ -188,7 +232,7 @@
     if (playing) { stop(); return; }
     const end = unlocked();
     if (end - time > 0.05) { play(time, end, finishWatching); return; }
-    const again = waiting() || !step().options || step().free ? 0 : Math.max(0, from() - leadIn());
+    const again = scene().still || waiting() || !step().options || step().free ? low() : Math.max(0, from() - leadIn());
     play(again, end, finishWatching);
   };
 
@@ -204,6 +248,37 @@
     draw();
   };
 
+  // ---------- Dragging things in the picture ----------
+  // scene.grab(x, y, w, h, t, params) returns a function to call with each new position,
+  // or nothing if there's nothing to take hold of there. It may return a new place on the graph.
+
+  const picture = byId('scene');
+  let holding = null;
+  const point = (event) => { const box = picture.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top, box.width, box.height]; };
+  const reach = (event) => { const [x, y, w, h] = point(event); return scene().grab ? scene().grab(x, y, w, h, time, params) : null; };
+  function dragTo(event) {
+    const [x, y] = point(event);
+    const place = holding(x, y);
+    if (typeof place === 'number') time = clamp(place, low(), unlocked());
+    Sound.follow(scene().levels(time, params));
+    clearTimeout(hushTimer);
+    hushTimer = setTimeout(Sound.hush, 140);
+    draw();
+  }
+  picture.addEventListener('pointerdown', (event) => {
+    holding = reach(event);
+    if (!holding) return;
+    Sound.wake();
+    stop();
+    picture.setPointerCapture(event.pointerId);
+    dragTo(event);
+  });
+  picture.addEventListener('pointermove', (event) => {
+    if (holding) dragTo(event);
+    else if (event.pointerType === 'mouse') picture.style.cursor = reach(event) ? 'grab' : '';
+  });
+  for (const name of ['pointerup', 'pointercancel']) picture.addEventListener(name, () => { if (holding) { holding = null; showControls(); } });
+
   const sound = byId('sound');
   function showSound() {
     sound.setAttribute('aria-pressed', String(Sound.on));
@@ -215,15 +290,17 @@
 
   // ---------- Controls inside a scene ----------
 
+  const reads = (control) => (control.show ? control.show(params[control.key]) : `${params[control.key]} ${control.unit}`);
   function showControls() {
-    const { controls = [] } = scene();
+    const { only } = step();
+    const controls = (scene().controls || []).filter(({ key }) => !only || only.includes(key));
     byId('controls').hidden = !controls.length;
     byId('controls').innerHTML = controls.map((control) => {
       if (control.options) {
         const locked = waiting() && step().hold ? step().hold[control.key] : -1;
-        return `<div class="choice" role="group" aria-label="${control.label}">${control.options.map((name, i) => `<button type="button" data-key="${control.key}" data-value="${i}" aria-pressed="${params[control.key] === i}" ${i === locked ? 'disabled' : ''}>${name}</button>`).join('')}</div>`;
+        return `<div class="choice" role="group" aria-label="${plain(control.label)}">${control.options.map((name, i) => `<button type="button" data-key="${control.key}" data-value="${i}" aria-pressed="${params[control.key] === i}" ${i === locked ? 'disabled' : ''}>${name}</button>`).join('')}</div>`;
       }
-      return `<label><span>${control.label} <b id="value-${control.key}">${params[control.key]} ${control.unit}</b></span><input type="range" data-key="${control.key}" min="${control.min}" max="${control.max}" step="${control.step}" value="${params[control.key]}"></label>`;
+      return `<label><span>${rich(control.label)} <b id="value-${control.key}">${reads(control)}</b></span><input type="range" data-key="${control.key}" min="${control.min}" max="${control.max}" step="${control.step}" value="${params[control.key]}"></label>`;
     }).join('');
   }
   byId('controls').addEventListener('click', (event) => {
@@ -232,26 +309,32 @@
     Sound.wake();
     params[button.dataset.key] = +button.dataset.value;
     for (const other of button.parentNode.children) other.setAttribute('aria-pressed', String(other === button));
-    play(0, unlocked(), finishWatching);
+    Sound.hit('tick');
+    if (scene().still) draw(); else play(0, unlocked(), finishWatching);
   });
   byId('controls').addEventListener('input', (event) => {
     const { key } = event.target.dataset;
     const control = scene().controls.find((one) => one.key === key);
     Sound.wake();
     params[key] = +event.target.value;
-    byId(`value-${key}`).textContent = `${params[key]} ${control.unit}`;
+    byId(`value-${key}`).textContent = reads(control);
     Sound.hit('tick');
     if (!playing) { if (time < 0.05) time = to(); draw(); }
   });
 
   // ---------- The text side ----------
 
+  // <<a|b>> is a fraction, ^(...) and _(...) are raised and lowered.
   const rich = (words) => words
-    .replace(/(\d) (N|kg|m\/s|metres)/g, '$1\u00a0$2') // keep a number and its unit on one line
+    .replace(/<<(.+?)\|(.+?)>>/g, '<span class="frac"><span>$1</span><i>/</i><span>$2</span></span>')
+    .replace(/\^\((.+?)\)/g, '<sup>$1</sup>')
+    .replace(/_\((.+?)\)/g, '<sub>$1</sub>')
+    .replace(/(\d|<\/sup>) (N|kg|g|m\/s|metres|cm|mm|m|C|V|A|J|W|Ω|°C)(?![a-z])/g, '$1\u00a0$2') // keep a number and its unit on one line
     .replace(/\[\[(.+?)\]\]/g, '<b class="push">$1</b>')
     .replace(/\{\{(.+?)\}\}/g, '<b class="pull">$1</b>');
+  const plain = (words) => words.replace(/\^\((.+?)\)/g, ' to the power $1').replace(/_\((.+?)\)/g, '$1'); // for screen readers
   const paragraphs = (list) => (list || []).map((words) => `<p>${rich(words)}</p>`).join('');
-  const working = (lines) => `<ol class="lines">${lines.map(([what, how]) => `<li><span>${what}</span>${rich(how)}</li>`).join('')}</ol>`;
+  const working = (lines) => `<ol class="lines">${lines.map(([what, how]) => `<li><span>${rich(what)}</span>${rich(how)}</li>`).join('')}</ol>`;
 
   function showStep(moveFocus) {
     const s = step();
@@ -263,7 +346,7 @@
       html += `<div class="options">${s.options.map((option, i) => {
         const names = [i === guess ? 'picked' : '', ready && option.right ? 'answer' : ''].join(' ');
         const tag = i === guess ? '<small>Your guess</small>' : '';
-        return `<button type="button" data-guess="${i}" class="${names}" ${answered() ? 'disabled' : ''}>${option.label}${tag}</button>`;
+        return `<button type="button" data-guess="${i}" class="${names}" ${answered() ? 'disabled' : ''}>${rich(option.label)}${tag}</button>`;
       }).join('')}</div>`;
       if (answered() && !ready) html += '<p class="watch">Watch what happens.</p>';
       if (ready) html += `<p class="reply">${rich(s.options[guess].reply)}</p>`;
@@ -273,19 +356,19 @@
     if (ready && s.solve) {
       const shown = shownLines[index] || 0;
       const all = s.solve.lines.length;
-      html += `<p>${s.solve.ask}</p>`;
+      html += `<p>${rich(s.solve.ask || 'Work it out on paper first. Then check it one line at a time.')}</p>`;
       if (shown) html += working(s.solve.lines.slice(0, shown));
       html += shown < all
         ? `<button type="button" class="main" data-line>${shown ? 'Show the next line' : 'Show the first line'}</button>`
-        : `<p>${s.solve.end}</p><button type="button" class="main" data-set="${s.solve.set}">${s.solve.setLabel}</button>`;
+        : (s.solve.end ? `<p>${rich(s.solve.end)}</p>` : '') + (s.solve.setLabel ? `<button type="button" class="main" data-set="${s.solve.set}">${s.solve.setLabel}</button>` : '');
     }
     if (ready && s.line) html += `<p class="line">${rich(s.line)}</p>`;
-    if ((ready || s.solve) && s.note) html += `<p class="note">${s.note}</p>`;
+    if ((ready || s.solve) && s.note) html += `<p class="note">${rich(s.note)}</p>`;
     byId('step').innerHTML = html;
     byId('lesson').textContent = lesson.title;
-    byId('place').textContent = `${index + 1} of ${lesson.steps.length}`;
+    byId('place').textContent = at().asking ? `Question ${questions().indexOf(index) + 1} of ${questions().length}` : `${index + 1} of ${lesson.steps.length}`;
     byId('back').disabled = index === 0;
-    byId('next').textContent = index === lesson.steps.length - 1 ? 'All parts' : 'Next';
+    byId('next').textContent = following() !== undefined ? 'Next' : nextLesson() ? 'Next part' : 'All parts';
     byId('next').disabled = !ready;
     byId('nav').hidden = false;
     if (moveFocus) focusTop();
@@ -307,7 +390,8 @@
         if (!one.steps) return `<li><span class="later">${one.title}<small>Not made yet</small></span></li>`;
         const { index, watched, guesses } = progress[one.id];
         const begun = index > 0 || Object.keys(guesses).length || Object.keys(watched).length;
-        return `<li><button type="button" data-lesson="${one.id}">${one.title}<small>${begun ? `You’re at step ${index + 1} of ${one.steps.length}` : `${one.steps.length} steps`}</small></button></li>`;
+        const again = Object.keys(guesses).length ? `<button type="button" class="again" data-ask="${one.id}">Ask me again</button>` : '';
+        return `<li><button type="button" data-lesson="${one.id}">${one.title}<small>${begun ? `Step ${index + 1} of ${one.steps.length}` : `${one.steps.length} steps`}</small></button>${again}</li>`;
       }).join('');
       const list = group.lessons.length > 1 ? 'ol' : 'ul';
       return `<h3>${group.name}</h3><${list} class="contents">${items}</${list}>`;
@@ -328,22 +412,36 @@
     const { index, guesses, shownLines } = at();
     if (button.dataset.lesson) {
       lesson = lessons.find((one) => one.id === button.dataset.lesson);
+      at().asking = false;
       go(at().index, true);
+    } else if (button.dataset.ask) {
+      // Forget the guesses, then go through the questions only.
+      lesson = lessons.find((one) => one.id === button.dataset.ask);
+      progress[lesson.id] = { ...blank(), asking: true };
+      go(questions()[0], true);
     } else if (button.dataset.guess !== undefined) {
       guesses[index] = +button.dataset.guess;
       Object.assign(params, step().answer);
+      openAnswers();
       save();
       showStep();
       showControls();
-      if (scene().still) { draw(); showReply(); } else play(step().free ? 0 : Math.min(time, from()), to(), () => {
+      if (scene().still) {
+        Sound.hit(step().options[guesses[index]].right ? 'right' : 'other');
+        if (step().settle !== undefined) time = step().settle;
+        draw();
+        showReply();
+      } else play(step().free ? 0 : Math.min(time, from()), to(), () => {
         Sound.hit(step().options[guesses[index]].right ? 'right' : 'other');
         finishWatching();
       });
     } else if (button.dataset.line !== undefined) {
       shownLines[index] = (shownLines[index] || 0) + 1;
       Sound.hit('tick');
+      openAnswers();
       save();
       showStep();
+      draw();
     } else if (button.dataset.set !== undefined) {
       time = scene().fromAcceleration(+button.dataset.set);
       draw();
@@ -361,11 +459,15 @@
     const s = step();
     const done = at().watched[index];
     params = { ...scene().start, ...s.params, ...(answered() ? s.answer : {}) };
+    openAnswers();
     const scrub = byId('scrub');
+    scrub.min = low();
     scrub.max = scene().duration;
-    scrub.setAttribute('aria-label', scene().still ? 'Set the lift’s acceleration' : 'Move through time');
-    byId('play').hidden = Boolean(scene().still);
-    if (scene().still) time = s.begin;
+    scrub.step = scene().duration > 5 ? 0.01 : 0.002;
+    scrub.setAttribute('aria-label', scene().axis || 'Move through time');
+    byId('play').hidden = Boolean(scene().still) && !scene().rate;
+    picture.style.touchAction = scene().grab ? 'none' : '';
+    if (scene().still) time = answered() && s.settle !== undefined ? s.settle : s.begin === undefined ? low() : s.begin;
     else if (done && s.options) time = to();
     else time = waiting() && !s.free ? from() : 0;
     showStep(byPerson);
@@ -380,13 +482,19 @@
   byId('back').onclick = () => { Sound.wake(); go(at().index - 1, true); };
   byId('next').onclick = () => {
     Sound.wake();
-    if (at().index === lesson.steps.length - 1) showContents();
-    else go(at().index + 1, true);
+    const index = following();
+    if (index !== undefined) { go(index, true); return; }
+    at().asking = false;
+    save();
+    if (!nextLesson()) { showContents(); return; }
+    lesson = nextLesson();
+    go(at().index, true);
   };
 
   restore();
   showSound();
   go(at().index);
+  keepAlive();
   const resize = new ResizeObserver(draw);
   resize.observe(byId('scene'));
   resize.observe(byId('trace'));

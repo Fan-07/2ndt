@@ -33,19 +33,32 @@
     c.fill();
     c.restore();
   }
+  // ^(...) is raised and _(...) is lowered, as on the text side.
   function text(c, words, x, y, { size = 15, color = C.white, align = 'center', weight = 600, face, plate } = {}) {
-    c.font = font(size, weight, face);
-    c.textAlign = align;
+    const pieces = String(words).split(/([\^_]\([^)]*\))/).filter(Boolean).map((piece) => {
+      const shift = /^[\^_]\(/.test(piece) ? (piece[0] === '^' ? -0.34 : 0.24) : 0;
+      const small = shift ? size * 0.7 : size;
+      c.font = font(small, weight, face);
+      const words = shift ? piece.slice(2, -1) : piece;
+      return { words, small, shift, wide: c.measureText(words).width };
+    });
+    const wide = pieces.reduce((sum, piece) => sum + piece.wide, 0);
     c.textBaseline = 'middle';
     if (plate) {
-      const wide = c.measureText(words).width;
       const left = align === 'center' ? x - wide / 2 : align === 'right' ? x - wide : x;
       c.fillStyle = plate;
       round(c, left - 7, y - size * 0.78, wide + 14, size * 1.5, 4);
       c.fill();
     }
     c.fillStyle = color;
-    c.fillText(words, x, y);
+    c.textAlign = 'left';
+    let at = align === 'center' ? x - wide / 2 : align === 'right' ? x - wide : x;
+    for (const piece of pieces) {
+      c.font = font(piece.small, weight, face);
+      c.fillText(piece.words, at, y + piece.shift * size);
+      at += piece.wide;
+    }
+    return wide;
   }
   function dashed(c, points, color, width = 2, dash = [6, 6]) {
     c.save();

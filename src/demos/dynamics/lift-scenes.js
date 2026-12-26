@@ -214,6 +214,7 @@
     // Here the slider is the lift's acceleration, not time: t = 0 means 15 m/s² downwards.
     dial: {
       still: true,
+      axis: 'Set the lift’s acceleration',
       duration: 20,
       begin: -LOWEST,
       fromAcceleration: (a) => a - LOWEST,
