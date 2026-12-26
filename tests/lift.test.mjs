@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { reading, ceilingPush, trip, plunge, HEADROOM } = require('../src/demos/lift/ride.js');
-require('../src/demos/lift/steps.js');
+const { reading, ceilingPush, trip, plunge, HEADROOM } = require('../src/demos/dynamics/ride.js');
+require('../src/demos/dynamics/lift-steps.js');
 const steps = globalThis.LiftSteps;
 
 const middle = (ride, part) => ride.at(ride.starts[part] + ride.parts[part].time * 0.6);

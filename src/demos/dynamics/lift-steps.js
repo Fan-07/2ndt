@@ -1,8 +1,5 @@
-// What the demo says and asks, in order. Each step shows one stretch of a ride.
-//   ride/from/to  which ride, and which parts of it play (part numbers from ride.js)
-//   options       the guess; `reply` answers that particular guess
-//   why           shown once the ride has played
-// In the text, [[...]] is the floor's push and {{...}} is gravity; they get the arrows' colours.
+// What the lift example says and asks, in order. The step fields are explained in lessons.js;
+// here `from` and `to` are part numbers of the ride, and [[...]] is the floor's push.
 globalThis.LiftSteps = [
   {
     ride: 'trip', from: 0, to: 0,
@@ -115,8 +112,9 @@ globalThis.LiftSteps = [
   {
     ride: 'dial',
     title: 'Six cases, one line',
+    params: { names: true },
     text: [
-      'You have now met all six cases in your notes. Here they are on one graph. Drag the acceleration yourself and watch the arrows. This is a frozen moment, so the lift isn’t moving, only accelerating.',
+      'You have now met all six cases in your notes. Here they are on one graph, with the lift’s acceleration along the bottom. Drag it yourself and watch the arrows. This is a frozen moment, so the lift isn’t moving, only accelerating.',
       'Every point comes from the same question: how hard does the floor have to push so that the student moves the way the lift does? It cancels gravity, then adds or gives up whatever the acceleration needs.',
       'The line stops at zero because a floor can’t pull. If you can see why the line has this shape, there are no cases left to memorize.',
     ],
@@ -143,6 +141,7 @@ globalThis.LiftSteps = [
       ],
       end: 'If your answer differs, find the first line where you and this part ways. That line is the thing to look at, not the whole problem. (Your notes have 1.81, which is the same answer cut off instead of rounded.)',
       set: -100 / 55,
+      setLabel: 'Set the lift to 1.82 m/s² downwards',
     },
     note: 'V.K. Jha, Q35',
   },
