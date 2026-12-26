@@ -28,11 +28,11 @@
     title: 'Physics',
     groups: [
       {
-        name: 'Electrostatics',
+        name: 'Electricity: electrostatics',
         lessons: ['charge', 'coulomb', 'field', 'gauss', 'forceSums', 'potential', 'potentialSums'].map(part).concat({ title: 'Capacitor' }),
       },
       {
-        name: 'DC circuits',
+        name: 'Electricity: DC circuits',
         lessons: ['current', 'resistance', 'resistanceSums', 'combinations', 'combinationSums', 'cells', 'cellSums'].map(part),
       },
       {

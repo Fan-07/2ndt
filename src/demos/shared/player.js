@@ -157,6 +157,7 @@
   }
 
   function draw() {
+    if (listing) return;
     const now = scene();
     drawScene();
     drawTrace();
@@ -369,7 +370,7 @@
     byId('lesson').textContent = lesson.title;
     byId('place').textContent = at().asking ? `Question ${questions().indexOf(index) + 1} of ${questions().length}` : `${index + 1} of ${lesson.steps.length}`;
     byId('back').disabled = index === 0;
-    byId('next').textContent = following() !== undefined ? 'Next' : nextLesson() ? 'Next part' : 'All parts';
+    byId('next').textContent = following() !== undefined ? 'Next' : nextLesson() ? 'Next part' : 'All chapters';
     byId('next').disabled = !ready;
     byId('nav').hidden = false;
     if (moveFocus) focusTop();
@@ -382,29 +383,24 @@
   function showContents() {
     stop();
     listing = true;
-    byId('contents').setAttribute('aria-expanded', 'true');
-    byId('lesson').textContent = '';
-    byId('place').textContent = '';
+    document.body.classList.add('home');
     byId('nav').hidden = true;
-    byId('step').innerHTML = `<h2 tabindex="-1">${Chapter.title}</h2>` + Chapter.groups.map((group) => {
+    const started = ({ id }) => progress[id].index > 0 || Object.keys(progress[id].guesses).length || Object.keys(progress[id].watched).length;
+    const carryOn = started(lesson) ? `<button type="button" class="main" data-lesson="${lesson.id}">Continue: ${lesson.title}, step ${at().index + 1}</button>` : '';
+    byId('step').innerHTML = `<h2 tabindex="-1">${Chapter.title}</h2>${carryOn}<div class="groups">` + Chapter.groups.map((group) => {
       const items = group.lessons.map((one) => {
         if (!one.steps) return `<li><span class="later">${one.title}<small>Not made yet</small></span></li>`;
-        const { index, watched, guesses } = progress[one.id];
-        const begun = index > 0 || Object.keys(guesses).length || Object.keys(watched).length;
+        const { index, guesses } = progress[one.id];
+        const begun = started(one);
         const again = Object.keys(guesses).length ? `<button type="button" class="again" data-ask="${one.id}">Ask me again</button>` : '';
         return `<li><button type="button" data-lesson="${one.id}">${one.title}<small>${begun ? `Step ${index + 1} of ${one.steps.length}` : `${one.steps.length} steps`}</small></button>${again}</li>`;
       }).join('');
       const list = group.lessons.length > 1 ? 'ol' : 'ul';
-      return `<h3>${group.name}</h3><${list} class="contents">${items}</${list}>`;
-    }).join('');
+      return `<section><h3>${group.name}</h3><${list} class="contents">${items}</${list}></section>`;
+    }).join('') + '</div>';
     focusTop();
   }
-  byId('contents').onclick = () => {
-    if (!listing) { showContents(); return; }
-    listing = false;
-    byId('contents').setAttribute('aria-expanded', 'false');
-    showStep(true);
-  };
+  byId('contents').onclick = showContents;
 
   byId('step').addEventListener('click', (event) => {
     const button = event.target.closest('button');
@@ -455,7 +451,7 @@
   function go(index, byPerson) {
     stop();
     listing = false;
-    byId('contents').setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('home');
     at().index = index;
     const s = step();
     const done = at().watched[index];
@@ -494,7 +490,11 @@
 
   restore();
   showSound();
+  // The page opens on the list of chapters. An address that ends in, say, #coulomb goes straight to that part.
+  const asked = lessons.find(({ id }) => `#${id}` === location.hash);
+  if (asked) lesson = asked;
   go(at().index);
+  if (!asked) showContents();
   keepAlive();
   const resize = new ResizeObserver(draw);
   resize.observe(byId('scene'));
