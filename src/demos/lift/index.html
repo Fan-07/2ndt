@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weight in a lift</title>
+<meta name="claude:search" content="An interactive physics demo about apparent weight in a lift. You guess what a bathroom scale will show, watch the ride, drag it back and forth, then solve one numerical line by line. A teal lift shaft with a moving car, force arrows and a yellow scale reading.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="lift.css">
+</head>
+<body>
+<main>
+  <section class="stage" aria-label="The lift">
+    <div class="view">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div class="reading"><span>Scale shows</span><b id="reading">550 N</b></div>
+    </div>
+    <p class="balance" id="balance"></p>
+    <div class="track">
+      <canvas id="chart" aria-hidden="true"></canvas>
+      <input type="range" id="scrub" min="0" max="1" step="0.001" value="0" aria-label="Move through the ride">
+    </div>
+    <div class="under">
+      <button id="play" type="button">Play</button>
+      <span id="moment"></span>
+    </div>
+  </section>
+  <section class="talk">
+    <header>
+      <h1>Weight in a lift</h1>
+      <span id="place"></span>
+    </header>
+    <div id="step" aria-live="polite"></div>
+    <nav>
+      <button id="back" type="button">Back</button>
+      <button id="next" type="button">Next</button>
+    </nav>
+  </section>
+</main>
+<script src="ride.js"></script>
+<script src="steps.js"></script>
+<script src="lift.js"></script>
+</body>
+</html>
