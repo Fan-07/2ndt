@@ -414,14 +414,7 @@
       Kit.shape(c, [[hx, hy], [hx + 0.75 * m, hy - 0.85 * m]], '#ecd9a8', 6); Kit.disc(c, hx, hy, 0.09 * m, '#8c3328'); if (lit) Kit.flame(c, hx, hy + 0.05 * m, 0.3 * m, 0, now);
     } },
   ];
-  const gallery = (list) => scene({
-    still: true, live: true, duration: 1, start: { which: 0 },
-    controls: [{ key: 'which', label: 'Example', options: list.map(({ name }) => name) }],
-    levels: () => ({ air: 0.12, tone: 700 }),
-    status: (t, p) => list[p.which].words,
-    draw(c, w, h, t, p, now) { backdrop(c, w, h); const m = Math.min(w / 6, h / 3.3); list[p.which].draw(c, w / 2, h * 0.86, m, now || 0, w, h); },
-  });
-  const [helps, harms, more] = [HELPS, HARMS, MORE].map(gallery);
+  const [helps, harms, more] = [HELPS, HARMS, MORE].map((list) => R.gallery(list));
 
   const steps = [
     {
@@ -545,6 +538,29 @@
       ],
     },
     {
+      scene: 'bench', begin: 0, settle: 11, answer: { load: 4 }, since: 2,
+      title: 'Testing the laws yourself',
+      text: [
+        'This is how you verify the laws in the lab. A block lies on a table, and a string runs from it over a pulley to a pan. You add weights to the pan, little by little. The moment the block starts to move, the weight in the pan equals the limiting friction.',
+        'With 2 kg on the table (R = 20 N), it slips at 5 N. Now you load it to 4 kg. When does it slip?',
+      ],
+      options: [
+        { label: 'At 5 N, same surfaces', reply: 'The surfaces are the same, so μ is the same. But they’re pressed together harder.' },
+        { label: 'At 7 N, 2 more for 2 kg', reply: 'Friction doesn’t add to the load, it’s a fixed share of it.' },
+        { label: 'At 10 N', right: true, reply: 'Yes, twice the load, twice the friction.' },
+      ],
+      why: [
+        'Try all four loads and drag the graph until the block slips. Each time you get a point in the small graph. They lie on a straight line through zero, and that proves the main law: limiting friction is proportional to R. The slope of the line is μ_(s).',
+        'To test the area, turn the block on its side and measure again. The points don’t move. To test the surfaces, put a sheet of glass on the table. You get a new line with a smaller slope.',
+        'For dynamic friction, give the block a gentle push every time you add a weight. When it keeps moving at a steady speed, the pan shows the kinetic friction. It’s a bit less than before.',
+      ],
+      lines: [
+        ['Pan and block at rest', 'T = weight in the pan'],
+        ['Block just about to slip', 'T = F_(l)'],
+        ['Slope of the line', 'μ_(s) = <<F_(l)|R>> = <<5|20>> = 0.25'],
+      ],
+    },
+    {
       scene: 'cone', begin: 0, settle: 100, params: { mu: 0.5, m: 2 }, only: ['m'],
       title: 'The angle of friction',
       text: ['The floor pushes on the block twice: R straight up and friction F sideways. Together they make one slanted push, the diagonal in the picture. Drag the graph to pull harder. The push leans over more and more, until at 100% the block is about to slip. If the block were heavier, would this largest lean change?'],
@@ -582,6 +598,70 @@
         ['At right angles to it', 'R = mg cos θ'],
         ['Divide, and mg cancels', '<<F_(f)|R>> = tan θ'],
         ['So', 'μ_(s) = tan θ'],
+      ],
+    },
+    {
+      scene: 'updown', from: 0.29, params: { angle: 30, mu: 0.3 }, since: 2,
+      title: 'Up a rough slope and down again',
+      text: ['You push a block and let it go up a rough slope of 30°. It slows down, stops, and slides back. Where does its speed change faster, on the way up or on the way down?'],
+      options: [
+        { label: 'On the way up', right: true, reply: 'Yes, 7.6 against 2.4 m/s every second.' },
+        { label: 'On the way down', reply: 'Gravity helps it down. But friction works against it there.' },
+        { label: 'The same both ways', reply: 'It would be the same without friction. Set μ to 0 and see.' },
+      ],
+      why: [
+        'Friction always acts against the sliding. On the way up it points down the slope, together with mg sin θ. Both slow the block. On the way down it points up the slope, against mg sin θ, and only the difference is left.',
+        'On the graph, the line is steep before it crosses zero and flatter after. That’s why it takes longer to come back than to go up, and why it comes back slower.',
+        'Set the slope to 15° with μ = 0.3. Now tan θ is smaller than μ, and the block stays up there. That’s the angle of repose again.',
+      ],
+      lines: [
+        ['At right angles to the slope', 'R = mg cos θ, so friction = μ mg cos θ'],
+        ['Going up, both pull back', 'ma = mg sin θ + μ mg cos θ'],
+        ['', 'a = g (sin θ + μ cos θ)'],
+        ['Going down, friction holds back', 'ma = mg sin θ − μ mg cos θ'],
+        ['', 'a = g (sin θ − μ cos θ)'],
+      ],
+      note: 'The mass cancels. A heavy block and a light one do the same.',
+    },
+    {
+      scene: 'roller', from: 0.39, params: { way: 1, F: 100, angle: 30 }, only: ['way', 'F', 'angle'], hold: { way: 1 }, since: 2,
+      title: 'Pull a roller or push it?',
+      text: ['A garden roller weighs {{400 N}}. Someone pushes it with [[100 N]] along the handle, which slopes at 30°, and it doesn’t move. Then they walk round and pull with the same 100 N at the same angle. What happens?'],
+      options: [
+        { label: 'Still nothing, it’s the same force', reply: 'The part along the ground is the same, 87 N. But look at what the other part does.' },
+        { label: 'It moves', right: true, reply: 'Yes, now it moves.' },
+      ],
+      answer: { way: 0 },
+      why: [
+        'Split the 100 N into two parts. 87 N point along the ground both times. The other 50 N point up when you pull, and down when you push.',
+        'When you push, the roller presses on the ground with 400 + 50 = 450 N, and friction can be up to 0.2 × 450 = 90 N. That’s more than 87, so it stays. When you pull, it presses with only 350 N, and friction is 70 N. That’s less than 87, so it goes.',
+        'Change the angle to 0° and there’s no difference any more.',
+      ],
+      lines: [
+        ['Pulling', 'R = mg − F sin θ'],
+        ['Pushing', 'R = mg + F sin θ'],
+        ['Friction in both cases', 'f = μR'],
+      ],
+      line: 'Pulling is easier than pushing, because pulling lifts the body a little and makes R smaller.',
+      note: 'The normal reaction isn’t always mg on level ground either.',
+    },
+    {
+      scene: 'skid', from: 0.39, params: { v: 20, road: 0 }, since: 2,
+      title: 'Twice as fast, how much further?',
+      text: ['Two cars skid to a stop on the same road. The upper one starts at 10 m/s and needs about 6 m. The lower one starts at 20 m/s. How far does it slide?'],
+      options: [
+        { label: 'About 12 m, twice as far', reply: 'It does need twice the time. But during that time it’s also faster on average.' },
+        { label: 'About 25 m, four times as far', right: true, reply: 'Yes, 25 m.' },
+        { label: 'It depends on how heavy it is', reply: 'A heavier car has more friction, but also more mass to stop. The two cancel.' },
+      ],
+      why: [
+        'Friction is the only force that stops them, and it gives both the same deceleration, μg. Twice the speed takes twice the time at twice the average speed: four times the distance.',
+        'Switch to the wet road. μ is halved, so every distance doubles. Fast and wet together is why this matters: 30 m/s on a wet road takes 112 m.',
+      ],
+      lines: [
+        ['Friction stops the car', 'ma = μmg, so a = μg'],
+        ['From v^(2) = u^(2) − 2as, with v = 0', 's = <<u^(2)|2μg>>'],
+        ['At 20 m/s with μ = 0.8', 's = <<400|16>> = 25 m'],
       ],
     },
     {
@@ -627,6 +707,6 @@
     },
   ];
 
-  window.Parts = { ...window.Parts, friction: { title: 'Friction', scenes: { tug, stack, slide, roll, close, cone, repose, walk, helps, harms, more }, steps } };
+  window.Parts = { ...window.Parts, friction: { title: 'Friction', scenes: { tug, stack, slide, roll, close, cone, repose, walk, helps, harms, more, ...RoughScenes }, steps } };
   Object.assign(Rig, { grit, tyre });
 })();

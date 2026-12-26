@@ -131,5 +131,14 @@
   // A number for a label: 2 decimals at most, with a real minus sign.
   const num = (value, digits = 2) => String(+value.toFixed(digits)).replace('-', '−');
 
-  window.Rig = { WOOD, IRON, thick, wide, force, speed, shadow, floor, hatch, block, dot, pulley, rope, slope, corner, graph, bars, num, mix };
+  // Small moving pictures to look through one at a time. Each one's draw gets the canvas, its middle x, the ground, pixels per unit and the clock.
+  const gallery = (list) => K.scene({
+    still: true, live: true, duration: 1, start: { which: 0 },
+    controls: [{ key: 'which', label: 'Example', options: list.map(({ name }) => name) }],
+    levels: () => ({ air: 0.12, tone: 700 }),
+    status: (t, p) => list[p.which].words,
+    draw(c, w, h, t, p, now) { K.backdrop(c, w, h); const m = Math.min(w / 6, h / 3.3); list[p.which].draw(c, w / 2, h * 0.86, m, now || 0, w, h); },
+  });
+
+  window.Rig = { WOOD, IRON, thick, wide, force, speed, shadow, floor, hatch, block, dot, pulley, rope, slope, corner, graph, bars, num, gallery, mix };
 })();

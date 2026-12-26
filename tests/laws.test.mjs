@@ -81,7 +81,7 @@ test('what a ball or car travels matches its speed', () => {
 });
 
 test('nothing has started yet at the moment each question is asked', () => {
-  const starts = { carts: M.PUSH.from, busStart: M.START.at, busBrake: M.BRAKE.at, turn: M.TURN.straight, toss: M.TOSS.at, fanOff: M.FAN.off, skaters: M.SKATE.at, crash: M.CRASH.at };
+  const starts = { carts: M.PUSH.from, busStart: M.START.at, busBrake: M.BRAKE.at, turn: M.TURN.straight, toss: M.TOSS.at, fanOff: M.FAN.off, skaters: M.SKATE.at, crash: M.CRASH.at, coin: 0.8, horse: 0.6 };
   for (const { scene, from } of steps) if (from) assert.ok(from <= starts[scene], scene);
 });
 

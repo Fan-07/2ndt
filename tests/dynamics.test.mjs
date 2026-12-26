@@ -85,3 +85,33 @@ test('torque and equilibrium follow the notes', () => {
   said('torque', /Stable/, /Unstable/, /Neutral/, /as low as possible/, /as large as possible/, /outside the base/);
   said('torqueSums', '270 N', '7.2 m', '0.54', '0.36', '20√2', '90 N', '2.5 m', '997.9 N');
 });
+
+// ---------- The steps that go further than the notes ----------
+const facts = vm.runInContext('({ PushFacts, RecoilFacts, RowFacts, RoughFacts, SupportFacts })', box);
+
+test('the numbers in the added theory steps are right', () => {
+  const { PushFacts, RecoilFacts, RowFacts, RoughFacts, SupportFacts } = facts;
+  near(PushFacts.crateAt(4, 30).v, 2); assert.ok(PushFacts.crateAt(4, 40).v > 2 && PushFacts.crateAt(5, 20).stopped);
+  near((400 - 100) / 600, PushFacts.HAUL.a); near((400 - 200) / 400, PushFacts.HAUL.a); near((200 - 100) / 200, PushFacts.HAUL.a);
+  near(RecoilFacts.kick({ bullet: 20, gun: 4 }), 2); near(RecoilFacts.flown(0, 10).a * 100, 20000);
+  const C = RecoilFacts.third({ a: 3, b: 4 }); near(2 * Math.hypot(C.x, C.y), 5);
+  near(RowFacts.touching({ m1: 3, m2: 1, F: 12, side: 0 }).push, 3); near(RowFacts.touching({ m1: 3, m2: 1, F: 12, side: 1 }).push, 9);
+  const row = RowFacts.pulled({ m1: 1, m2: 2, m3: 3, F: 12 }); near(row.back, 2); near(row.front, 6);
+  near(RowFacts.tension(30), 40); near(RowFacts.tension(5), 229);
+  const slope = RoughFacts.climbed(0.4, { angle: 30, mu: 0.3 }); near(slope.up, 7.6); near(slope.down, 2.4);
+  assert.equal(RoughFacts.climbed(2.5, { angle: 15, mu: 0.3 }).down, 0);
+  const pull = RoughFacts.hauled({ way: 0, F: 100, angle: 30 }); near(pull.need, 70); assert.ok(pull.a > 0);
+  const push = RoughFacts.hauled({ way: 1, F: 100, angle: 30 }); near(push.need, 90); assert.equal(push.a, 0);
+  near(RoughFacts.far(10, 0.8), 6.25); near(RoughFacts.far(20, 0.8), 25); near(RoughFacts.far(30, 0.4), 112.5);
+  near(SupportFacts.walked(4).you, 2); near(SupportFacts.walked(4).raft, -1);
+  near(SupportFacts.carried(1).A, 550); near(SupportFacts.carried(1).B, 250);
+  near(SupportFacts.leaning(0.722, 3).wall, 400, 0.002); assert.ok(SupportFacts.leaning(1, 2).wall < 400);
+});
+
+test('Dynamics covers the rest of the grade 11 theory', () => {
+  said('laws', 'net force', 'F ∝ ma, so F = k ma', 'k = 1', '1 newton is the force', 'dyne', '[M L T−2]', 'W = mg', 'kgf', 'two different bodies', 'internal forces', 'tangent');
+  said('momentum', 'recoil', 'V = −m/M v', 'dp/dt', 'v dm/dt', 'u Δm/Δt', 'Third law', 'vector sum');
+  said('bodies', '2T sin θ = mg', 'P = m2/m1 + m2 F', 'T2 = (m1 + m2) a');
+  said('friction', /verify the laws/, 'sin θ + μ cos θ', 'sin θ − μ cos θ', 'mg − F sin θ', 'mg + F sin θ', 'u2/2μg');
+  said('torque', 'arm of the couple', 'F × d', /Torques about/, 'Internal forces can’t move the centre of mass');
+});

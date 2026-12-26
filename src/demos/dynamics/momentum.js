@@ -556,7 +556,14 @@
         'While they touch, each one pushes the other. The two forces are equal and opposite and last equally long, so B gains exactly what A loses. The total can’t change.',
         'Now try anything you like: a heavier B, a B that comes towards A, a rebound instead of clay. The coloured lines jump about, but the white one stays flat.',
       ],
-      line: 'm_(1)u_(1) + m_(2)u_(2) = m_(1)v_(1) + m_(2)v_(2)',
+      lines: [
+        ['Second law for A, pushed by B for a time t', 'F_(AB) = <<m_(1)v_(1) − m_(1)u_(1)|t>>'],
+        ['Second law for B, pushed by A', 'F_(BA) = <<m_(2)v_(2) − m_(2)u_(2)|t>>'],
+        ['Third law', 'F_(AB) = −F_(BA)'],
+        ['Put them in, and t cancels', 'm_(1)v_(1) − m_(1)u_(1) = −(m_(2)v_(2) − m_(2)u_(2))'],
+        ['Sort by before and after', 'm_(1)u_(1) + m_(2)u_(2) = m_(1)v_(1) + m_(2)v_(2)'],
+      ],
+      line: 'Total momentum before = total momentum after.',
     },
     {
       scene: 'meet', from: 0.99, params: { mA: 2, uA: 3, mB: 1, uB: 0, bounce: 0, rough: 1 }, only: ['rough', 'bounce'],
@@ -574,8 +581,88 @@
       ],
       line: 'If no external force acts on a system of bodies, their total linear momentum stays constant. Before = after, added as vectors.',
     },
+    {
+      scene: 'gun', from: 0.49, since: 2,
+      title: 'Why a gun kicks',
+      text: ['A 4 kg gun with a 20 g bullet in it rests on a trolley that rolls freely. It fires, and the bullet leaves at 400 m/s with a momentum of 0.02 × 400 = 8 kg m/s. What’s the total momentum of gun and bullet now?'],
+      options: [
+        { label: '8 kg m/s', reply: 'That’s the bullet alone. Something else is moving now as well.' },
+        { label: '0', right: true, reply: 'Yes, it’s still zero.' },
+        { label: '16 kg m/s', reply: 'The gun does get 8 as well, but in the other direction. Momentum is a vector, so the two don’t add up to 16.' },
+      ],
+      why: [
+        'Before the shot nothing moved, so the total was zero. The explosion pushes the bullet forwards and the gun backwards. Those are internal forces, and they can’t change the total. So the gun has to get −8 kg m/s.',
+        'The gun has the same momentum as the bullet, but 200 times the mass, so it gets only a two-hundredth of the speed: 2 m/s. This is called recoil.',
+        'Try a light gun and a heavy bullet. That’s why a rifle is held tightly against the shoulder: then the mass that recoils is gun plus body, and the kick is slow.',
+      ],
+      lines: [
+        ['Before the shot', 'total momentum = 0'],
+        ['After it, bullet m and gun M', 'mv + MV = 0'],
+        ['Recoil velocity of the gun', 'V = −<<m|M>> v'],
+        ['Here', 'V = −<<0.02|4>> × 400 = −2 m/s'],
+      ],
+      line: 'The minus sign says that the gun moves against the bullet.',
+    },
+    {
+      scene: 'belt', since: 2,
+      title: 'When it’s the mass that changes',
+      text: ['Sand falls straight down onto a belt that runs at a steady 2 m/s, 5 kg of it every second. The belt itself has no friction at all. How much force does the motor need?'],
+      options: [
+        { label: 'None, the speed is steady', reply: 'The speed of the belt is steady. But look at the sand: it lands with no forward speed, and a moment later it’s doing 2 m/s.' },
+        { label: '10 N', right: true, reply: 'Yes, 5 × 2 = 10 N.' },
+        { label: '50 N, the weight of the sand', reply: 'The weight points down, and the belt’s frame carries it. The motor only has to push forwards.' },
+      ],
+      why: [
+        'Every second, another 5 kg have to be brought from 0 to 2 m/s. That’s 10 kg m/s of new momentum every second, and momentum per second is force.',
+        'F = ma can’t tell you this, because it assumes that the mass stays the same. The second law in its full form, with momentum, still works. That’s why your notes call the momentum form the law.',
+      ],
+      lines: [
+        ['The second law', 'F = <<dp|dt>> = <<d(mv)|dt>>'],
+        ['Both m and v may change', 'F = m <<dv|dt>> + v <<dm|dt>>'],
+        ['If the mass is constant, the second part is zero', 'F = m <<dv|dt>> = ma'],
+        ['If the velocity is constant, the first part is zero', 'F = v <<dm|dt>> = 2 × 5 = 10 N'],
+      ],
+      line: 'F = ma is a special case. F = dp/dt always holds.',
+    },
+    {
+      scene: 'rocket', since: 2, free: true,
+      title: 'What does a rocket push against?',
+      text: ['In space there’s no air and no ground. A rocket fires its engine, and it speeds up. What is it pushing on?'],
+      options: [
+        { label: 'On the empty space behind it', reply: 'There’s nothing there that could push back.' },
+        { label: 'On its own burnt gas', right: true, reply: 'Yes, on the gas it throws out.' },
+        { label: 'On nothing, the engine makes the force', reply: 'By the third law there’s no single force. Something has to be pushed the other way.' },
+      ],
+      why: [
+        'The rocket is a gun that never stops firing. It throws gas backwards very fast, and the gas pushes the rocket forwards. The momentum of the gas and the rocket together stays what it was.',
+        'Air would only get in the way. A rocket works better in space than near the ground.',
+        'Look at the graph: it gets steeper, although the engine always pushes equally hard. The rocket burns its fuel, so its mass gets smaller, and the same force gives a bigger acceleration.',
+      ],
+      lines: [
+        ['In a time Δt, gas of mass Δm leaves with speed u', 'thrust F = u <<Δm|Δt>>'],
+        ['Here, with 10 kg/s at 2000 m/s', 'F = 2000 × 10 = 20 000 N'],
+        ['Acceleration of what’s left', 'a = <<F|M>>, and M keeps falling'],
+      ],
+      note: 'A jet plane does the same, except that it takes in air and throws it out faster.',
+    },
+    {
+      scene: 'burst', from: 0.49, since: 2,
+      title: 'An explosion has to add up',
+      text: ['A body at rest on smooth ice breaks into three pieces. A gets 3 kg m/s to the right, and B gets 4 kg m/s upwards in the picture. Where does C, the third piece, go?'],
+      options: [
+        { label: 'It stays where it was', reply: 'Then the total momentum would point up and to the right. It was zero before.' },
+        { label: 'Straight down', reply: 'That balances B, but nothing would balance A.' },
+        { label: 'Down and to the left', right: true, reply: 'Yes, exactly against A and B together, with 5 kg m/s.' },
+      ],
+      why: [
+        'Total momentum was zero, so the three arrows have to add up to nothing. Put them head to tail, and they close into a triangle. A and B are at right angles, so C is √(3² + 4²) = 5.',
+        'This is what “vector sum” means in the law. It isn’t the sizes that add up to zero, it’s the arrows. If you like, do it in parts: along the picture 3 − 3 = 0, and upwards 4 − 4 = 0.',
+        'Change A and B and see how C follows. Set one of them to zero, and you have the gun again.',
+      ],
+      line: 'Momentum is conserved in every direction separately.',
+    },
   ];
 
-  window.Parts = { ...window.Parts, momentum: { title: 'Momentum and impulse', scenes: { brake, bounce, shoves, average, slices, catching, fall, jolt, parcel, meet }, steps } };
+  window.Parts = { ...window.Parts, momentum: { title: 'Momentum and impulse', scenes: { brake, bounce, shoves, average, slices, catching, fall, jolt, parcel, meet, ...RecoilScenes }, steps } };
   Rig.ball = drawBall;
 })();

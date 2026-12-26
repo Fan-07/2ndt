@@ -5,6 +5,7 @@
   const SAVE_KEY = '2ndt-physics-v1';
   const OLD_KEY = '2ndt-dynamics-v1'; // from when Dynamics was the only chapter
   const OLD_LIFT_KEY = '2ndt-lift-v1'; // and before that, the lift was the only demo
+  const EDITION = 2; // goes up when steps are added to a lesson that people may have started
   const lessons = Chapter.groups.flatMap((group) => group.lessons).filter((lesson) => lesson.steps);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -40,12 +41,21 @@
   }
 
   function save() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ lesson: lesson.id, progress })); } catch { /* storage is off */ }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ edition: EDITION, lesson: lesson.id, progress })); } catch { /* storage is off */ }
+  }
+  // Progress is saved by step number. If steps have been added since, the numbers move up to make room for them.
+  function renumber(saved, steps, edition) {
+    const places = steps.flatMap((one, i) => ((one.since || 1) <= edition ? [i] : []));
+    const moved = (list) => Object.fromEntries(Object.entries(list || {}).filter(([i]) => places[i] !== undefined).map(([i, value]) => [places[i], value]));
+    return { ...saved, index: places[saved.index], guesses: moved(saved.guesses), shownLines: moved(saved.shownLines), watched: moved(saved.watched) };
   }
   function restore() {
-    const fill = (id, saved) => {
+    let edition = 1;
+    const fill = (id, old) => {
       const known = lessons.find((one) => one.id === id);
-      if (!known || !saved || !known.steps[saved.index]) return;
+      if (!known || !old) return;
+      const saved = renumber(old, known.steps, edition);
+      if (!known.steps[saved.index]) return;
       progress[id] = { ...blank(), ...saved };
       for (const key of Object.keys(progress[id].guesses)) progress[id].watched[key] = true;
     };
@@ -53,6 +63,7 @@
       fill('lift', JSON.parse(localStorage.getItem(OLD_LIFT_KEY)));
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_KEY));
       if (!saved) return;
+      edition = saved.edition || 1;
       for (const id of Object.keys(saved.progress)) fill(id, saved.progress[id]);
       lesson = lessons.find((one) => one.id === saved.lesson) || lesson;
     } catch { /* nothing saved, or it can't be read */ }

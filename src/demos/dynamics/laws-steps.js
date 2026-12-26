@@ -1,5 +1,5 @@
 // Part 1 in the order of the class notes: the three laws, inertia, then why the second law is the real one.
-// The step fields are explained in lessons.js.
+// The step fields are explained in contents.js.
 globalThis.LawSteps = [
   {
     scene: 'ball',
@@ -36,6 +36,25 @@ globalThis.LawSteps = [
     line: 'First law: a body stays at rest, or keeps moving in a straight line at a steady speed, unless an external force acts on it.',
   },
   {
+    scene: 'balance', free: true, since: 2,
+    title: 'Only what’s left over counts',
+    text: [
+      'So why do you have to keep pushing a crate to keep it moving? It looks as if motion needs a force after all.',
+      'Here a crate slides over the floor at a steady 2 m/s while you push it with [[30 N]]. How big is the friction that pulls it back?',
+    ],
+    options: [
+      { label: 'Less than 30 N, or it wouldn’t move', reply: 'Then some of your push would be left over, and the crate would keep getting faster. Its speed is steady.' },
+      { label: 'Exactly 30 N', right: true, reply: 'Yes, exactly 30 N.' },
+      { label: 'More than 30 N', reply: 'Then the crate would be slowing down.' },
+    ],
+    why: [
+      'Your push doesn’t keep the crate moving. It only cancels the friction. What’s left over is called the net force, and here it’s zero. With zero net force, the crate does what the puck did on perfect ice: it carries on.',
+      'Now change your push. With 40 N, [[10 N]] is left over and the crate speeds up. With 20 N, 10 N is left over on the other side, and it slows down until it stops.',
+      'Forces that cancel are called balanced. A book on a table, a crate at steady speed and a car cruising on a straight road all have balanced forces.',
+    ],
+    line: 'Steady speed in a straight line means that the net force is zero. It doesn’t mean that there are no forces.',
+  },
+  {
     scene: 'carts', from: 0.75,
     title: 'Inertia: some things resist change more',
     text: [
@@ -70,6 +89,21 @@ globalThis.LawSteps = [
     line: 'A body at rest tends to stay at rest.',
   },
   {
+    scene: 'coin', from: 0.79, since: 2,
+    title: 'The coin and the card',
+    text: ['A coin lies on a card, and the card lies on a glass. You flick the card away sideways, quickly. What does the coin do?'],
+    options: [
+      { label: 'It flies off with the card', reply: 'It would if you pulled the card slowly. Then friction would have time to bring the coin along.' },
+      { label: 'It drops into the glass', right: true, reply: 'Yes, almost straight down.' },
+      { label: 'It stays in the air for a moment', reply: 'It does lose its support, but gravity acts at once.' },
+    ],
+    why: [
+      'The card rubs on the coin only for a few hundredths of a second. That’s too short to give the coin any real speed, so it stays where it was. Then nothing holds it up, and it falls.',
+      'Look at the two lines on the graph. The card jumps to 3 m/s and the coin hardly leaves zero.',
+    ],
+    line: 'A quick jerk leaves a body behind. A slow pull takes it along.',
+  },
+  {
     scene: 'busBrake', from: 1.48,
     title: 'Inertia of motion',
     text: ['Now the bus is cruising at 8 m/s, and so are you. The driver brakes hard. Before you play it, use the last step to work out which way you go.'],
@@ -99,6 +133,16 @@ globalThis.LawSteps = [
     ],
     line: 'A moving body tends to keep its direction.',
     note: 'Rest, motion and direction are the three kinds of inertia in your notes. All three are the first law.',
+  },
+  {
+    scene: 'around', since: 2,
+    title: 'Inertia around the house',
+    text: [
+      'Go through these four. In each one, ask what stops or starts suddenly, and which part doesn’t follow.',
+      'You beat a hanging carpet. The carpet jumps away, but the dust in it was at rest and stays behind. You shake a fruit tree, and the fruit does the same. Both are inertia of rest.',
+      'You fix a loose hammer by knocking the end of the handle on a table. The table stops the handle, and the heavy head keeps moving down until it sits tight. That’s inertia of motion. It’s also why an athlete runs up before a long jump.',
+      'Mud on a turning wheel is always about to go straight on. Once it comes loose, it flies off along the tangent. That’s inertia of direction, and it’s the reason for mudguards.',
+    ],
   },
   {
     scene: 'toss', from: 0.98,
@@ -136,6 +180,49 @@ globalThis.LawSteps = [
     line: 'Second law: force = rate of change of momentum, so F = ma when the mass is constant.',
   },
   {
+    scene: 'newton', free: true, since: 2,
+    title: 'Where F = ma comes from',
+    text: [
+      'The law itself only says “proportional”: the more force, the faster the momentum changes. So where does the equals sign come from? It comes from how we chose the unit of force.',
+      'Here 1 N pushes 1 kg on smooth ice. Every second, the block gains another 1 m/s. That isn’t a coincidence. It’s the definition of the newton.',
+      'If you push 3 kg, how much force do you need to give it 2 m/s more every second?',
+    ],
+    options: [
+      { label: '1.5 N', reply: 'That’s 3 ÷ 2. Each kilogram needs 1 N for every 1 m/s per second.' },
+      { label: '5 N', reply: 'Don’t add them. Three kilograms need three times the force, and twice the acceleration doubles it again.' },
+      { label: '6 N', right: true, reply: 'Yes, 3 × 2 = 6 N.' },
+    ],
+    why: ['Below is the full derivation from your second law. The exam likes to ask for it.'],
+    lines: [
+      ['Momentum before and after a time t', 'p_(1) = mu, p_(2) = mv'],
+      ['Rate of change of momentum', '<<mv − mu|t>> = m <<v − u|t>> = ma'],
+      ['The second law says the force is proportional to it', 'F ∝ ma, so F = k ma'],
+      ['1 N is defined as the force that gives 1 kg an acceleration of 1 m/s^(2)', '1 = k × 1 × 1, so k = 1'],
+      ['And that leaves', 'F = ma'],
+      ['Dimensions', '[M L T^(−2)]'],
+    ],
+    line: '1 newton is the force that gives a mass of 1 kg an acceleration of 1 m/s^(2).',
+    note: 'In the CGS system the unit is the dyne, for 1 g and 1 cm/s^(2). 1 N = 10^(5) dyne.',
+  },
+  {
+    scene: 'weigh', since: 2,
+    title: 'Mass and weight',
+    text: ['Two instruments hold the same 6 kg of rice. The one on the left compares it with iron masses. The one on the right shows how far a spring stretches. You take both to the Moon. Which of them shows something else?'],
+    options: [
+      { label: 'Both', reply: 'On the left, the rice and the iron both get lighter, by the same factor. They still balance.' },
+      { label: 'Only the spring', right: true, reply: 'Yes, only the spring.' },
+      { label: 'Neither, it’s the same rice', reply: 'It’s the same rice, so the mass is the same. But the Moon pulls on it less.' },
+    ],
+    answer: { place: 1 },
+    why: [
+      'Mass is how much matter there is, and how strongly it resists a change of its motion. It’s the same everywhere, and it’s measured in kg. Weight is the force with which gravity pulls on that mass, so it’s measured in newtons and depends on the place.',
+      'Weight is only F = ma again, with a = g. A falling body has nothing but its weight acting on it, and it falls with g. So the weight must be m × g.',
+      'On the Moon you’d jump six times as high. But it would hurt just as much to run into a wall there, because your mass is the same.',
+    ],
+    line: 'Weight W = mg. On the Earth, 1 kg weighs about 9.8 N, and this force is also called 1 kilogram force (kgf).',
+    note: 'A kilogram force is a gravitational unit. It’s handy in daily life, but in F = ma you have to use newtons.',
+  },
+  {
     scene: 'fanOff', from: 2,
     title: 'The first law is hiding inside the second',
     text: ['Your notes call the second law the real law, because the other two come out of it. Here’s the first one. The fan pushes for two seconds and the cart reaches 4 m/s. Then the fan switches off. What will the speed graph do?'],
@@ -165,6 +252,51 @@ globalThis.LawSteps = [
       'Do the two forces cancel? No, because they act on two different people. Only forces on the same body can cancel.',
     ],
     line: 'Third law: every action has an equal and opposite reaction. The two act on different bodies.',
+  },
+  {
+    scene: 'pairs', since: 2,
+    title: 'Finding the real pair',
+    text: ['A book lies on a table. Gravity pulls it down with {{10 N}}, and the table pushes it up with [[10 N]]. They’re equal and opposite. Are they action and reaction?'],
+    options: [
+      { label: 'Yes, that’s what equal and opposite means', reply: 'Test it with the third law: the two forces have to act on different bodies. Both of these act on the book.' },
+      { label: 'No', right: true, reply: 'Right, they aren’t.' },
+    ],
+    why: [
+      'They both act on the book, and they’re equal only because the book is at rest. Put the table in a lift that starts upwards, and the push of the table gets bigger while the weight stays the same.',
+      'To find the partner of any force, say it as a sentence and swap the two bodies. “The Earth pulls the book down” becomes “the book pulls the Earth up”. “The table pushes the book up” becomes “the book pushes the table down”. Look at both pairs in the picture.',
+      'The two forces of a pair are also always the same kind of force: gravity with gravity, contact with contact. And they begin and end together.',
+    ],
+    line: 'Action and reaction: equal, opposite, the same kind of force, and on two different bodies.',
+  },
+  {
+    scene: 'horse', from: 0.59, since: 2,
+    title: 'How can a horse pull a cart?',
+    text: ['A horse pulls its cart forwards. By the third law, the cart pulls the horse back just as hard. So how can the two ever start moving?'],
+    options: [
+      { label: 'The horse pulls harder than the cart', reply: 'It never can. The two pulls are a pair, so they’re equal at every moment, 200 N and 200 N.' },
+      { label: 'The ground pushes the horse forwards', right: true, reply: 'Yes. The ground is what starts them.' },
+      { label: 'The cart reacts a little later', reply: 'A reaction isn’t an answer that comes afterwards. Both forces are there at the same time.' },
+    ],
+    why: [
+      'The hooves push the ground backwards, and the ground pushes the horse forwards with [[400 N]]. Look at the horse alone: 400 N forwards, 200 N back, so it speeds up. Look at the cart alone: 200 N forwards, 100 N of friction back, so it speeds up too.',
+      'The pull of the horse and the pull of the cart never cancel, because they don’t act on the same body. If you take the horse and the cart together, these two are internal forces, and only the ground counts.',
+      'Now change the ground to ice. The hooves have nothing to push against, and nothing starts.',
+    ],
+    lines: [
+      ['Horse of 400 kg: ground forwards, cart back', '400 − 200 = 400 a, so a = 0.5 m/s^(2)'],
+      ['Cart of 200 kg: horse forwards, friction back', '200 − 100 = 200 a, so a = 0.5 m/s^(2)'],
+      ['Both together: only the forces from outside', '400 − 100 = 600 a, so a = 0.5 m/s^(2)'],
+    ],
+    line: 'To see how a body moves, look only at the forces on that body.',
+  },
+  {
+    scene: 'apart', since: 2,
+    title: 'You move by pushing something else away',
+    text: [
+      'Nothing can push itself. To get going, you have to push something else backwards, and it pushes you forwards.',
+      'Step off a boat and the boat goes back. That’s why people fall in the water: the boat isn’t tied, so it gives way. A swimmer pushes water back. Someone who jumps pushes the Earth down. A balloon pushes out its own air.',
+      'In every picture, name the two bodies and say the pair of forces as two sentences. If you can do that, you’ve understood the third law.',
+    ],
   },
   {
     scene: 'collide',

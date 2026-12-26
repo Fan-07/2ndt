@@ -14,6 +14,7 @@
 //   params       control values this step starts with
 //   only         which of the scene's controls to show
 //   begin        where the graph starts, for scenes where it isn't time
+//   since        the edition of the page a step was added in, if not the first (see EDITION in player.js)
 //   settle       where the graph goes after the guess, for the same scenes
 // In the text, [[...]] is a push and {{...}} is gravity; they get the arrows' colours.
 // <<a|b>> is a fraction, ^(...) is raised and _(...) is lowered.

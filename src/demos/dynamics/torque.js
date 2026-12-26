@@ -403,6 +403,25 @@
       ],
     },
     {
+      scene: 'raft', from: 0.5, since: 2,
+      title: 'You can’t move your own centre of mass',
+      text: ['You weigh 60 kg and stand at the far end of a raft, which is 3 m long and weighs 120 kg. You walk 3 m along the raft towards the shore. How much closer to the shore are you now?'],
+      options: [
+        { label: '3 m', reply: 'That’s how far you walked on the raft. But the raft wasn’t standing still.' },
+        { label: '2 m', right: true, reply: 'Yes, the raft moved back by 1 m.' },
+        { label: '0 m, the raft slides back just as far', reply: 'It would, if it had no mass at all. It’s twice as heavy as you are, so it moves half as far as you do.' },
+      ],
+      why: [
+        'With every step, your feet push the raft back, and the raft pushes you forwards. These forces are internal. Nothing from outside pushes the two of you, so the centre of mass of you and the raft stays where it is. Watch the dashed line.',
+        'This is the conservation of momentum in another form. If the total momentum is zero and stays zero, the centre of mass doesn’t move. And when a shell bursts in the air, the centre of mass of all its pieces keeps following the old curve.',
+      ],
+      lines: [
+        ['You move x forwards, the raft 3 − x back', '60 × x = 120 × (3 − x)'],
+        ['So', '180 x = 360, x = 2 m'],
+      ],
+      line: 'Internal forces can’t move the centre of mass. Only an external force can.',
+    },
+    {
       scene: 'hang', from: 1.2, params: { hole: 0 }, only: ['hole'],
       title: 'The centre of gravity',
       text: ['Gravity pulls on every bit of this piece of cardboard. All those small pulls add up to one weight, mg, acting at one point: the centre of gravity, CG. You hang the card on a nail and it swings. When it stops, where is the CG?'],
@@ -514,6 +533,71 @@
       ],
     },
     {
+      scene: 'couplePoint', since: 2,
+      title: 'The torque of a couple',
+      text: ['Two forces of [[10 N]] act at the ends of a 2 m bar, one down and one up. So far, a torque has always depended on the turning point. Slide the turning point O along the bar. What happens to the total torque?'],
+      options: [
+        { label: 'It’s biggest in the middle', reply: 'In the middle it’s 10 × 1 + 10 × 1 = 20 N m. Work it out for O at one end too.' },
+        { label: 'It’s biggest at the ends', reply: 'At one end, one force does nothing and the other gives 10 × 2 = 20 N m. Compare that with the middle.' },
+        { label: 'It’s always the same', right: true, reply: 'Yes, 20 N m everywhere.' },
+      ],
+      why: [
+        'What one force loses, the other one gains. The two distances always add up to the whole distance between the forces. Even if you move O beyond the end of the bar, one force starts to work against the other, and the sum is still 20 N m.',
+        'So a couple has a torque of its own, without any turning point: one of the forces times the distance between them. That distance is called the arm of the couple.',
+      ],
+      lines: [
+        ['Torque of the left force about O', 'F × x'],
+        ['Torque of the right force about O', 'F × (d − x)'],
+        ['Both turn the same way, so add them', 'τ = Fx + F(d − x) = F × d'],
+      ],
+      line: 'Torque of a couple = one force × perpendicular distance between the two forces.',
+      note: 'Only another couple can balance a couple. A single force can’t, because then the net force wouldn’t be zero.',
+    },
+    {
+      scene: 'plank', begin: 0, settle: 1, since: 2,
+      title: 'Both conditions at work',
+      text: ['A 4 m plank weighing 200 N rests on two supports, A and B. You weigh {{600 N}}, and you stand 1 m from A. How much does support A carry?'],
+      options: [
+        { label: '400 N, half of everything', reply: 'That’s right only when you stand exactly in the middle.' },
+        { label: '550 N', right: true, reply: 'Yes: 550 N at A and 250 N at B.' },
+        { label: '800 N, you’re close to it', reply: 'Then B would carry nothing at all, and you could take it away.' },
+      ],
+      why: [
+        'Here’s the trick that solves nearly every problem of this kind: take the torques about one of the unknown forces. If you choose A as the turning point, the force at A has no arm, so it drops out, and only B is left.',
+        'Then use the other condition, that the forces add up to zero, to get A.',
+        'Now walk. The two lines on the graph cross in the middle. Their sum is always 800 N.',
+      ],
+      lines: [
+        ['Torques about A: you, the plank’s weight in its middle, and B', 'B × 4 = 600 × 1 + 200 × 2'],
+        ['So', 'B = <<1000|4>> = 250 N'],
+        ['Forces up = forces down', 'A + B = 600 + 200'],
+        ['So', 'A = 550 N'],
+      ],
+    },
+    {
+      scene: 'ladder', begin: 0, settle: 90, params: { foot: 3 }, since: 2,
+      title: 'When does a ladder slip?',
+      text: ['A 5 m ladder leans on a smooth wall, with its foot 3 m away from it. The ladder weighs 200 N and you weigh 600 N. You climb up. What happens to the friction that the foot of the ladder needs?'],
+      options: [
+        { label: 'It gets less, you press the ladder down', reply: 'You press on the ground with 600 N wherever you are. What changes is your torque about the foot.' },
+        { label: 'It stays the same', reply: 'The weight stays the same, but the higher you are, the further you are from the foot.' },
+        { label: 'It gets more', right: true, reply: 'Yes, more with every rung.' },
+      ],
+      why: [
+        'A smooth wall can only push sideways, and only friction at the foot can answer it. So friction equals the push of the wall. The higher you climb, the harder you turn the ladder over, and the harder the wall has to push.',
+        'With μ = 0.5 the ground can give 0.5 × 800 = 400 N. You reach that at 72% of the way up. One more step and the foot slides away.',
+        'Now move the foot closer to the wall. At 2 m you can climb to the top.',
+      ],
+      lines: [
+        ['Forces up and down', 'R = 200 + 600 = 800 N'],
+        ['Forces sideways', 'friction = push of the wall H'],
+        ['Torques about the foot, height 4 m, you at the share u of the way', 'H × 4 = 200 × 1.5 + 600 × 3u'],
+        ['So', 'H = 75 + 450u'],
+        ['It slips when H reaches 400 N', 'u = 0.72'],
+      ],
+      line: 'Any body at rest: forces up and down, forces sideways, and torques about one point. Three equations.',
+    },
+    {
       scene: 'chute', from: 1.5,
       title: 'Translational equilibrium',
       text: ['A parachutist comes down at a steady 5 m/s. Together with the parachute, they weigh 700 N. How big is the drag of the air?'],
@@ -580,6 +664,6 @@
     },
   ];
 
-  window.Parts = { ...window.Parts, torque: { title: 'Torque and equilibrium', scenes: { thrown, pair, hang, door, turn, axle, saw, moments, couple, chute, spin, kinds, topple }, steps } };
+  window.Parts = { ...window.Parts, torque: { title: 'Torque and equilibrium', scenes: { thrown, pair, hang, door, turn, axle, saw, moments, couple, chute, spin, kinds, topple, ...SupportScenes }, steps } };
   Object.assign(Rig, { mark, turnScene: turn });
 })();

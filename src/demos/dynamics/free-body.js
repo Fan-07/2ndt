@@ -284,6 +284,27 @@
       line: 'On a slope: N = mg cos θ, and mg sin θ pulls down along it.',
     },
     {
+      scene: 'hang', begin: 60, settle: 20, since: 2,
+      title: 'Why a rope can’t be straight',
+      text: ['A sign weighing {{40 N}} hangs on two equal ropes. They’re steep now. You move the hooks apart and pull the ropes flatter. What happens to the tension in them?'],
+      options: [
+        { label: 'It stays 20 N in each', reply: 'That’s right only if both ropes hang straight down. Then all of the pull goes upwards.' },
+        { label: 'It gets smaller', reply: 'The flatter a rope is, the less of its pull points up. But the two together still have to hold 40 N.' },
+        { label: 'It gets bigger', right: true, reply: 'Yes, and without any limit.' },
+      ],
+      why: [
+        'Draw the diagram of the point where the ropes meet: weight down, and one pull along each rope. The sign is at rest, so the forces have to cancel in both directions. Sideways, the two ropes cancel each other. Upwards, only the part T sin θ of each one helps.',
+        'Drag the ropes nearly flat. At 5° each rope already pulls with 229 N to hold a sign of 40 N. To make them perfectly straight, you’d need an infinite pull. That’s why every washing line and every power cable sags.',
+      ],
+      lines: [
+        ['Sideways', 'T cos θ = T cos θ'],
+        ['Upwards against downwards', '2T sin θ = mg'],
+        ['So', 'T = <<mg|2 sin θ>>'],
+        ['At 30°, sin θ = ½', 'T = mg = 40 N'],
+      ],
+      line: 'When a body is at rest, split all forces into two directions and let each direction add up to zero.',
+    },
+    {
       scene: 'atwood', from: 0.49, params: { m1: 5, m2: 5 }, only: [],
       title: 'What does a string feel?',
       text: ['Two blocks of 5 kg hang from one string over a smooth pulley. Each weighs {{50 N}}. What’s the tension in the string?'],
@@ -295,6 +316,47 @@
       why: [
         'Look at one block alone. It’s at rest, so the string has to pull it up with exactly its weight, 50 N. The other block needs the same.',
         'A light string over a smooth pulley pulls equally hard at both ends. The pulley only changes the direction. This is what lets you solve everything that follows.',
+      ],
+    },
+    {
+      scene: 'contact', from: 0.39, params: { m1: 3, m2: 1, F: 12, side: 0 }, since: 2,
+      title: 'What gets passed on',
+      text: ['Two blocks touch each other on smooth ice, A with 3 kg and B with 1 kg. You push A with [[12 N]]. How hard does A push B?'],
+      options: [
+        { label: '12 N, it passes the push on', reply: 'Then nothing would be left over for A itself, and A has to speed up as well.' },
+        { label: '9 N', reply: 'That’s what A needs for itself: 3 kg × 3 m/s^(2).' },
+        { label: '3 N', right: true, reply: 'Yes, 3 N.' },
+      ],
+      why: [
+        'Both move as one body of 4 kg, so a = 12 ÷ 4 = 3 m/s^(2). Now look at B alone. The only thing that pushes it is A, and to give 1 kg an acceleration of 3 m/s^(2) takes 3 N.',
+        'Check it with A: 12 N forwards from you, 3 N back from B, 9 N left for 3 kg. That’s 3 m/s^(2) again.',
+        'Now push from the right instead. The acceleration is the same, but now B has to get the heavy A moving, and they press on each other with 9 N.',
+      ],
+      lines: [
+        ['Both together', 'F = (m_(1) + m_(2)) a'],
+        ['B alone', 'P = m_(2)a'],
+        ['So', 'P = <<m_(2)|m_(1) + m_(2)>> F'],
+      ],
+      line: 'First take everything as one body to get a. Then take one body alone to get the force between them.',
+    },
+    {
+      scene: 'train', from: 0.39, params: { m1: 1, m2: 2, m3: 3, F: 12 }, since: 2,
+      title: 'Which string breaks first?',
+      text: ['Three blocks are tied in a row on smooth ice. You pull the first one with [[12 N]]. If you pull harder and harder, which of the two strings breaks first?'],
+      options: [
+        { label: 'The front string', right: true, reply: 'Yes. It has more to pull.' },
+        { label: 'The back string', reply: 'That one only has to pull the last block.' },
+        { label: 'Both have the same tension', reply: 'A single string pulls equally at both ends. But these are two strings with a block in between, and that block needs some of the force.' },
+      ],
+      why: [
+        'All three have the same acceleration: 12 ÷ 6 = 2 m/s^(2). The back string pulls 1 kg, so it needs 2 N. The front string pulls 1 + 2 = 3 kg, so it needs 6 N. Each string carries whatever hangs behind it.',
+        'It’s the same in a train. The coupling behind the engine has to pull all the wagons, and the last coupling only one.',
+      ],
+      lines: [
+        ['All three', 'a = <<F|m_(1) + m_(2) + m_(3)>>'],
+        ['Last block alone', 'T_(1) = m_(1)a'],
+        ['Last and middle together', 'T_(2) = (m_(1) + m_(2)) a'],
+        ['First block, as a check', 'F − T_(2) = m_(3)a'],
       ],
     },
     {
@@ -364,6 +426,6 @@
     },
   ];
 
-  window.Parts = { ...window.Parts, bodies: { title: 'Free body diagrams', scenes: { isolate, kinds, tilt, atwood, table, ramp }, steps } };
+  window.Parts = { ...window.Parts, bodies: { title: 'Free body diagrams', scenes: { isolate, kinds, tilt, atwood, table, ramp, ...RowScenes }, steps } };
   Object.assign(Rig, { tiedScene, blockSize, scaleOf, REACH });
 })();
