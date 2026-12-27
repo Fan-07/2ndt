@@ -81,7 +81,9 @@
         c.fillStyle = '#dfeae6'; round(c, -m * 0.24, -m * 0.075, m * 0.48, m * 0.15, 4); c.fill();
         c.fillStyle = '#b4482f'; c.fillRect(-m * 0.2 + m * 0.4 * F / 12 - 1.5, -m * 0.075, 3, m * 0.15);
         c.restore();
-        say(c, name, mid[0] - uy * m * (Math.abs(uy) > 0.9 ? 0.2 : 0.34) + (Math.abs(uy) > 0.9 ? m * 0.42 : 0), mid[1] - Math.abs(ux) * m * (dy ? 0.05 : 0.22), w, { color: C.force });
+        // The number goes beside the meter: above the level one, right of the hanging one, up and to the left of the slanted one.
+        const beside = !dy ? [0, -0.2] : !dx ? [Math.max(0.24, 31 / m), 0] : [uy * 0.27, -ux * 0.27];
+        say(c, name, mid[0] + beside[0] * m, mid[1] + beside[1] * m, w, { color: C.force });
       };
       cord(-1.05, 0, p.one, N(p.one));
       cord(Math.cos(a) * 1.15, -Math.sin(a) * 1.15, p.two, N(p.two));
@@ -178,8 +180,14 @@
       const spot = (d, way) => (way > 0 ? [px - d * Math.cos(la), py + d * Math.sin(la)] : [px + d * Math.cos(ra), py + d * Math.sin(ra)]);
       const off = ([x, y], n) => [x + n[0] * size / 2, y + n[1] * size / 2];
       const [A, B, D] = [spot(ll * 0.76 - go, 1), spot(ll * 0.42 - go, 1), spot(lr * 0.42 + go, -1)];
-      R.rope(c, [off(A, n1), off(B, n1), off([px, py], n1), [px, py - 16], off([px, py], n2), off(D, n2)]);
-      R.pulley(c, px, py - 5, Math.min(12, h * 0.05), go * 0.1);
+      // The pulley sits where the cord runs parallel to both slopes.
+      const wheel = Math.min(12, size * 0.3);
+      const reach = (size / 2 - wheel) / (1 + n1[0] * n2[0] + n1[1] * n2[1]);
+      const hub = [px + (n1[0] + n2[0]) * reach, py + (n1[1] + n2[1]) * reach];
+      const over = Array.from({ length: 9 }, (_, i) => { const turn = mix(-la, ra, i / 8); return [hub[0] + wheel * Math.sin(turn), hub[1] - wheel * Math.cos(turn)]; });
+      c.strokeStyle = '#7d8f8c'; c.lineWidth = 5; c.beginPath(); c.moveTo(px, py + 2); c.lineTo(...hub); c.stroke();
+      R.rope(c, [off(A, n1), off(B, n1), ...over, off(D, n2)]);
+      R.pulley(c, ...hub, wheel, go * 0.1);
       R.block(c, ...A, size * 1.25, size, { angle: la, color: '#ff9b85', name: 'A' });
       R.block(c, ...B, size * 1.25, size, { angle: la, color: '#e3c26b', name: 'B' });
       R.block(c, ...D, size * 1.25, size, { angle: -ra, color: '#9fd0f0', name: 'C' });

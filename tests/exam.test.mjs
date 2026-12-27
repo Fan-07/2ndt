@@ -9,7 +9,7 @@ const scripts = [...page.matchAll(/<script src="(.+?)"/g)].map(([, src]) => src)
 const box = vm.createContext({ console, performance, matchMedia: () => ({ matches: false }) });
 vm.runInContext('globalThis.window = globalThis', box);
 for (const src of scripts) vm.runInContext(readFileSync(new URL(`../src/demos/${src}`, import.meta.url), 'utf8'), box, { filename: src });
-const { Chapter, Exam } = vm.runInContext('({ Chapter, Exam })', box);
+const { Chapter, Exam, Practice, BalanceFacts } = vm.runInContext('({ Chapter, Exam, Practice, BalanceFacts })', box);
 const lessons = Chapter.groups.flatMap(({ lessons: list }) => list);
 const SEEDS = Array.from({ length: 24 }, (_, i) => i * 7 + 1);
 const sum = (list) => list.reduce((a, b) => a + b, 0);
@@ -96,4 +96,29 @@ test('answers follow from the numbers in the question', () => {
     p = Exam.part('circuit', seed); const [r, pair] = p.figure.params.net; const ohm = (one) => parseFloat(one.r); const [b, c] = pair.side.map(ohm);
     near(last(p, 2, /= ([\d.]+) A/g), parseFloat(p.figure.params.cell) * c / (ohm(r) * (b + c) + b * c), 'circuit');
   }
+});
+
+test('a round of practice asks new questions first, from the chapter that was chosen', () => {
+  const seen = {};
+  const asked = [];
+  for (let i = 0; i < 3; i++) for (const { id } of Practice.pick('ones', 'electricity', seen).items) { asked.push(id); seen[id] = 1; }
+  assert.equal(new Set(asked).size, Math.min(33, Object.keys(Exam.choices).filter((id) => id[0] === 'e').length));
+  assert.ok(asked.every((id) => id[0] === 'e'));
+  for (const kind of ['ones', 'short', 'long']) for (const subject of ['both', 'electricity', 'dynamics']) {
+    const round = Practice.pick(kind, subject, {});
+    assert.equal(round.items.length, Practice.KINDS[kind].count);
+    const steps = Practice.steps(round);
+    assert.ok(steps.at(-1).result);
+    const marks = sum(steps.map((step) => (step.review ? step.review.marks : step.options ? 1 : 0)));
+    assert.equal(marks, { ones: 11, short: 10, long: 8 }[kind]);
+  }
+  assert.deepEqual([...Practice.pickMissed({ 'choice:eCube': 1, 'part:foil': 1 }).items].map(({ type, id }) => type + id).sort(), ['choiceeCube', 'partfoil']);
+});
+
+test('the balance scenes follow the formulas', () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.02, `${a} instead of ${b}`);
+  const three = BalanceFacts.threeOf({ a: 1, b: 2, d: 4, left: 36.87, right: 53.13 });
+  near(three.acc, 2); near(three.outer, 8); near(three.inner, 24);
+  const net = BalanceFacts.netOf(36.87, { one: 8, two: 10 });
+  near(net.x, 0); near(net.y, 0);
 });

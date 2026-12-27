@@ -176,7 +176,7 @@
           K.drawLines(c, mine, K.linesOf([{ q, x: 0, y: 0 }], 16, 1.95), { now });
           c.restore();
           charge(c, v.X(x), v.Y(0), (q > 0.7 ? 0.42 : 0.3) * m, 1);
-          say(c, q > 0.7 ? '2Q: 16 lines' : 'Q: 8 lines', v.X(x), v.Y(-2.45), w);
+          if (p.guessed) say(c, q > 0.7 ? '2Q: 16 lines' : 'Q: 8 lines', v.X(x), v.Y(-2.45), w);
         }
         return;
       }

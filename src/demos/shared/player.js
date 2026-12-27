@@ -7,21 +7,25 @@
   const OLD_LIFT_KEY = '2ndt-lift-v1'; // and before that, the lift was the only demo
   const EDITION = 3; // goes up when steps are added to a lesson that people may have started
   const lessons = Chapter.groups.flatMap((group) => group.lessons).filter((lesson) => lesson.steps);
+  // Exam practice behaves like one more lesson, whose steps are made from the questions of the current round.
+  const practice = { id: 'practice', title: 'Exam practice', steps: [], round: null, subject: 'both', seen: {}, missed: {} };
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   // ---------- State ----------
 
-  const blank = () => ({ index: 0, guesses: {}, shownLines: {}, watched: {}, asking: false });
+  const blank = () => ({ index: 0, guesses: {}, shownLines: {}, watched: {}, marks: {}, clock: {}, asking: false });
   const progress = Object.fromEntries(lessons.map(({ id }) => [id, blank()]));
+  progress.practice = blank();
   let lesson = lessons[0];
   let time = 0;
   let params = {};
   let playing = false;
   let listing = false; // the list of all parts is open
+  let detour = null; // the lesson that was opened from exam practice, and the step it was at before
 
   const at = () => progress[lesson.id];
   const step = () => lesson.steps[at().index];
-  const scene = () => lesson.scenes[step().scene];
+  const scene = () => { const s = step(); return s.on || (s.in ? lessons.find(({ id }) => id === s.in) : lesson).scenes[s.scene]; };
   const answered = () => at().guesses[at().index] !== undefined;
   const waiting = () => Boolean(step().options) && !answered();
   const low = () => scene().low || 0;
@@ -29,25 +33,29 @@
   const to = () => (step().to === undefined ? scene().duration : step().to);
   const unlocked = () => (scene().still ? scene().duration : waiting() && !step().free ? from() : to());
 
+  // In exam practice there's no picture until the question is answered, except a figure that belongs to it.
+  const unseen = () => lesson === practice && Boolean(step().paper || step().result || waiting());
+  const covered = () => unseen() && !step().figure;
+
   const questions = () => lesson.steps.flatMap((one, i) => (one.options ? [i] : []));
   // The step after this one. While being asked the questions again, everything else is skipped.
   const following = () => (at().asking ? questions().find((i) => i > at().index) : at().index + 1 < lesson.steps.length ? at().index + 1 : undefined);
-  const nextLesson = () => (at().asking ? undefined : lessons[lessons.indexOf(lesson) + 1]);
+  const nextLesson = () => (at().asking || lesson === practice ? undefined : lessons[lessons.indexOf(lesson) + 1]);
   // What a scene may give away: `guessed` and `solved` are false until the student has had a go.
   function openAnswers() {
     const { solve } = step();
-    params.guessed = !step().options || answered();
-    params.solved = !solve || (at().shownLines[at().index] || 0) >= solve.lines.length;
+    params.guessed = !unseen() && (!step().options || answered());
+    params.solved = !unseen() && (!solve || (at().shownLines[at().index] || 0) >= solve.lines.length);
   }
 
   function save() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ edition: EDITION, lesson: lesson.id, progress })); } catch { /* storage is off */ }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ edition: EDITION, lesson: lesson.id, progress, practice: { round: practice.round, subject: practice.subject, seen: practice.seen, missed: practice.missed } })); } catch { /* storage is off */ }
   }
   // Progress is saved by step number. If steps have been added since, the numbers move up to make room for them.
   function renumber(saved, steps, edition) {
     const places = steps.flatMap((one, i) => ((one.since || 1) <= edition ? [i] : []));
     const moved = (list) => Object.fromEntries(Object.entries(list || {}).filter(([i]) => places[i] !== undefined).map(([i, value]) => [places[i], value]));
-    return { ...saved, index: places[saved.index], guesses: moved(saved.guesses), shownLines: moved(saved.shownLines), watched: moved(saved.watched) };
+    return { ...saved, index: places[saved.index], guesses: moved(saved.guesses), shownLines: moved(saved.shownLines), watched: moved(saved.watched), marks: moved(saved.marks) };
   }
   function restore() {
     let edition = 1;
@@ -65,8 +73,21 @@
       if (!saved) return;
       edition = saved.edition || 1;
       for (const id of Object.keys(saved.progress)) fill(id, saved.progress[id]);
-      lesson = lessons.find((one) => one.id === saved.lesson) || lesson;
+      if (saved.practice) restorePractice(saved.practice, saved.progress.practice);
+      lesson = [...lessons, practice].find((one) => one.id === saved.lesson && one.steps.length) || lesson;
     } catch { /* nothing saved, or it can't be read */ }
+  }
+
+  function restorePractice({ round, subject, seen, missed }, place) {
+    const known = (key) => { const [type, id] = key.split(':'); return id in (type === 'choice' ? Exam.choices : Exam.parts); };
+    Object.assign(practice, { subject, seen, missed: Object.fromEntries(Object.entries(missed).filter(([key]) => known(key))) });
+    if (!round) return;
+    // If a question has been taken out since, the round is dropped.
+    if (!round.items.every(({ type, id }) => id in { choice: Exam.choices, written: Exam.written, part: Exam.parts }[type])) return;
+    const steps = Practice.steps(round);
+    if (!steps[place.index]) return;
+    Object.assign(practice, { round, steps });
+    progress.practice = { ...blank(), ...place };
   }
 
   // ---------- Drawing ----------
@@ -90,7 +111,7 @@
   function drawTrace() {
     const { trace } = scene();
     byId('trace').parentNode.hidden = !trace;
-    if (!trace) return;
+    if (!trace || unseen()) return;
     const { c, w, h } = fit(byId('trace'));
     const start = low();
     const [min, max] = [trace.min, trace.max].map((edge) => (typeof edge === 'function' ? edge(params) : edge));
@@ -164,21 +185,21 @@
   }
   function keepAlive() {
     requestAnimationFrame(keepAlive);
-    if (scene().live && !playing && !calm.matches && !document.hidden) drawScene();
+    if (!listing && !covered() && scene().live && !playing && !calm.matches && !document.hidden) drawScene();
   }
 
   function draw() {
-    if (listing) return;
+    if (listing || covered()) return;
     const now = scene();
     drawScene();
     drawTrace();
     const status = step().status || now.status(time, params);
     byId('moment').innerHTML = rich(status);
     const box = now.reading && now.reading(time, params);
-    byId('reading').hidden = !box;
+    byId('reading').hidden = !box || unseen();
     byId('reading').classList.toggle('right', now.corner === 'right');
     if (box) byId('reading').innerHTML = `<span>${rich(box.name)}</span><b>${rich(box.value)}</b>`;
-    byId('balance').hidden = !now.balance;
+    byId('balance').hidden = !now.balance || unseen();
     if (now.balance) byId('balance').innerHTML = rich(now.balance(time, params));
     const scrub = byId('scrub');
     scrub.value = time;
@@ -226,6 +247,7 @@
     if (waiting() || at().watched[at().index]) return;
     at().watched[at().index] = true;
     save();
+    if (!step().options || lesson === practice) return; // nothing was waiting for the picture
     showStep();
     showReply();
   }
@@ -306,7 +328,7 @@
   function showControls() {
     const { only } = step();
     const controls = (scene().controls || []).filter(({ key }) => !only || only.includes(key));
-    byId('controls').hidden = !controls.length;
+    byId('controls').hidden = !controls.length || unseen();
     byId('controls').classList.toggle('many', controls.length > 3);
     byId('controls').innerHTML = controls.map((control) => {
       if (control.options) {
@@ -349,11 +371,83 @@
   const paragraphs = (list) => (list || []).map((words) => `<p>${rich(words)}</p>`).join('');
   const working = (lines) => `<ol class="lines">${lines.map(([what, how]) => `<li><span>${rich(what)}</span>${rich(how)}</li>`).join('')}</ol>`;
 
+  const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const question = (part, name) => `<p class="ask">${name ? `<b>${name}</b> ` : ''}${rich(part.ask)} <span class="worth">[${part.marks}]</span></p>`;
+  // The full answer, one line for each thing that earns marks. The student ticks what they had.
+  function scheme(part, i) {
+    const ticks = at().marks[at().index][i];
+    return `<ul class="scheme">${part.scheme.map(([marks, words], j) => `<li><label><input type="checkbox" data-part="${i}" data-tick="${j}" ${ticks[j] ? 'checked' : ''}><span>${rich(words)}</span><small>${count(marks, 'mark')}</small></label></li>`).join('')}</ul><p class="total" data-total="${i}">${total(part, ticks)}</p>`;
+  }
+  const earned = (part, ticks) => part.scheme.reduce((sum, [marks], j) => sum + (ticks && ticks[j] ? marks : 0), 0);
+  const total = (part, ticks) => {
+    const had = earned(part, ticks);
+    return had === part.marks ? `Full marks, ${had} of ${part.marks}.` : had ? `That’s ${had} of ${count(part.marks, 'mark')}.` : 'Tick every line that your answer had.';
+  };
+  const learnLink = ([id, title]) => `<button type="button" class="learn" data-learn="${id}" data-title="${title}"><span>${rich(title)}</span><small>${lessons.find((one) => one.id === id).title}</small></button>`;
+
+  // Under a lesson step: what an exam would ask about it.
+  function examHTML(s) {
+    const opened = at().marks[at().index] || {};
+    return `<section class="exam"><h3>Write it for marks</h3>${s.exam.map((part, i) => question(part) + (part.real ? '<p class="note">Your papers had a question like this.</p>' : '')
+      + (opened[i] ? scheme(part, i) : `<button type="button" class="open" data-open="${i}">Compare with a full answer</button>`)).join('')}</section>`;
+  }
+
+  function paperHTML({ paper }) {
+    const names = paper.parts.length > 1 ? paper.parts.map((_, i) => `(${'abcdefg'[i]})`) : [''];
+    return `<p class="note">${count(paper.marks, 'mark')}. In the exam you’d have about ${count(Practice.minutes(paper.marks), 'minute')}. <span class="clock" role="timer" aria-live="off" id="clock"></span></p>`
+      + paper.parts.map((part, i) => question(part, names[i])).join('') + '<p>Write the full answer on paper first.</p>';
+  }
+  function showClock() {
+    const { clock: times, index } = at();
+    if (listing || !step().paper || !byId('clock')) return;
+    const { from: began, took } = times[index];
+    const seconds = Math.floor((took === undefined ? Date.now() - began : took) / 1000);
+    byId('clock').textContent = seconds < 3600 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} so far.` : '';
+  }
+  setInterval(showClock, 1000);
+
+  function resultHTML() {
+    const { guesses, marks } = at();
+    let had = 0;
+    let of = 0;
+    const lost = [];
+    practice.steps.forEach((s, i) => {
+      const [got, most] = s.review ? [earned(s.review, (marks[i] || {})[0]), s.review.marks] : s.options ? [s.options[guesses[i]]?.right ? 1 : 0, 1] : [0, 0];
+      had += got;
+      of += most;
+      if (got < most && !lost.some(([id, title]) => id === s.learn[0] && title === s.learn[1])) lost.push(s.learn);
+    });
+    return `<p class="score">${had}<small> of ${of}</small></p>`
+      + (lost.length ? `<p>These steps teach what was missing. Exam practice keeps the questions, so you can be asked them again with new numbers.</p><div class="lost">${lost.map(learnLink).join('')}</div>` : '<p>Nothing was missing.</p>')
+      + `<button type="button" class="main" data-round="${practice.round.kind === 'again' ? 'ones' : practice.round.kind}">Another round</button>`;
+  }
+
+  function practiceHTML() {
+    const { round, subject, missed } = practice;
+    const { index } = progress.practice;
+    const left = Object.keys(missed).length;
+    const row = (kind, name, about) => `<button type="button" data-round="${kind}"><b>${name}</b><span>${about}</span></button>`;
+    const subjects = { both: 'Both', electricity: 'Electricity', dynamics: 'Dynamics' };
+    return `<section class="practice"><h3>Exam practice</h3>
+      <p>Questions like the ones in your papers. Nothing tells you which chapter they’re from, and the numbers change every time.</p>
+      <div class="choice" role="group" aria-label="Questions from">${Object.entries(subjects).map(([key, name]) => `<button type="button" data-subject="${key}" aria-pressed="${key === subject}">${name}</button>`).join('')}</div>
+      <div class="rounds">${Object.entries(Practice.KINDS).map(([kind, { name, about }]) => row(kind, name, about)).join('')}${left ? row('again', 'What I missed', `${count(left, 'question')} that lost marks`) : ''}</div>
+      ${round && !practice.steps[index].result ? `<button type="button" class="carry" data-carry>Carry on: ${practice.steps[index].place.toLowerCase()}</button>` : ''}</section>`;
+  }
+  function startRound(kind) {
+    practice.round = kind === 'again' ? Practice.pickMissed(practice.missed) : Practice.pick(kind, practice.subject, practice.seen);
+    practice.steps = Practice.steps(practice.round);
+    progress.practice = blank();
+    lesson = practice;
+    go(0, true);
+  }
+  const markMissed = (key, wrong) => { if (wrong) practice.missed[key] = 1; else delete practice.missed[key]; };
+
   function showStep(moveFocus) {
     const s = step();
     const { index, guesses, shownLines, watched } = at();
     const guess = guesses[index];
-    const ready = !s.options || (answered() && (scene().still || watched[index]));
+    const ready = !s.options || (answered() && (scene().still || watched[index] || lesson === practice));
     let html = `<h2 tabindex="-1">${rich(s.title)}</h2>${paragraphs(s.text)}`;
     if (s.options) {
       html += `<div class="options">${s.options.map((option, i) => {
@@ -377,11 +471,20 @@
     }
     if (ready && s.line) html += `<p class="line">${rich(s.line)}</p>`;
     if ((ready || s.solve) && s.note) html += `<p class="note">${rich(s.note)}</p>`;
+    if (s.paper) html += paperHTML(s);
+    if (s.review) html += question(s.review) + scheme(s.review, 0);
+    if (ready && s.learn) html += `<p class="note taught">Taught in</p>${learnLink(s.learn)}`;
+    if (s.result) html += resultHTML();
+    if (ready && s.exam && !at().asking) html += examHTML(s);
     byId('step').innerHTML = html;
+    showClock();
+    document.body.classList.toggle('cover', covered());
+    document.body.classList.toggle('figure', unseen() && !covered());
+    byId('contents').textContent = detour ? 'Back to practice' : 'All chapters';
     byId('lesson').textContent = lesson.title;
-    byId('place').textContent = at().asking ? `Question ${questions().indexOf(index) + 1} of ${questions().length}` : `${index + 1} of ${lesson.steps.length}`;
+    byId('place').textContent = s.place ? s.place : at().asking ? `Question ${questions().indexOf(index) + 1} of ${questions().length}` : `${index + 1} of ${lesson.steps.length}`;
     byId('back').disabled = index === 0;
-    byId('next').textContent = following() !== undefined ? 'Next' : nextLesson() ? 'Next part' : 'All chapters';
+    byId('next').textContent = s.paper ? 'Check my answer' : following() !== undefined ? 'Next' : nextLesson() ? 'Next part' : 'All chapters';
     byId('next').disabled = !ready;
     byId('nav').hidden = false;
     if (moveFocus) focusTop();
@@ -395,10 +498,11 @@
     stop();
     listing = true;
     document.body.classList.add('home');
+    document.body.classList.remove('cover', 'figure');
     byId('nav').hidden = true;
     const started = ({ id }) => progress[id].index > 0 || Object.keys(progress[id].guesses).length || Object.keys(progress[id].watched).length;
-    const carryOn = started(lesson) ? `<button type="button" class="main" data-lesson="${lesson.id}">Continue: ${lesson.title}, step ${at().index + 1}</button>` : '';
-    byId('step').innerHTML = `<h2 tabindex="-1">${Chapter.title}</h2>${carryOn}<div class="groups">` + Chapter.groups.map((group) => {
+    const carryOn = lesson !== practice && started(lesson) ? `<button type="button" class="main" data-lesson="${lesson.id}">Continue: ${lesson.title}, step ${at().index + 1}</button>` : '';
+    byId('step').innerHTML = `<h2 tabindex="-1">${Chapter.title}</h2>${carryOn}${practiceHTML()}<div class="groups">` + Chapter.groups.map((group) => {
       const items = group.lessons.map((one) => {
         if (!one.steps) return `<li><span class="later">${one.title}<small>Not made yet</small></span></li>`;
         const { index, guesses } = progress[one.id];
@@ -411,14 +515,52 @@
     }).join('') + '</div>';
     focusTop();
   }
-  byId('contents').onclick = showContents;
+  byId('contents').onclick = () => {
+    if (!detour) { showContents(); return; }
+    // Back to the question, and that lesson gets its old place back.
+    at().index = detour.index;
+    detour = null;
+    lesson = practice;
+    go(at().index, true);
+  };
+  byId('step').addEventListener('change', (event) => {
+    const { part: i, tick } = event.target.dataset;
+    if (tick === undefined) return;
+    const ticks = at().marks[at().index][i];
+    ticks[tick] = event.target.checked ? 1 : 0;
+    const part = step().review || step().exam[i];
+    markMissed(`part:${part.id}`, earned(part, ticks) < part.marks);
+    byId('step').querySelector(`[data-total="${i}"]`).textContent = total(part, ticks);
+    Sound.hit(earned(part, ticks) === part.marks ? 'right' : 'tick');
+    save();
+  });
 
   byId('step').addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
     Sound.wake();
     const { index, guesses, shownLines } = at();
-    if (button.dataset.lesson) {
+    if (button.dataset.round) startRound(button.dataset.round);
+    else if (button.dataset.carry !== undefined) { lesson = practice; go(at().index, true); }
+    else if (button.dataset.subject) {
+      practice.subject = button.dataset.subject;
+      for (const one of button.parentNode.children) one.setAttribute('aria-pressed', String(one === button));
+      Sound.hit('tick');
+      save();
+    } else if (button.dataset.learn) {
+      const target = lessons.find((one) => one.id === button.dataset.learn);
+      detour = { index: progress[target.id].index };
+      lesson = target;
+      at().asking = false;
+      go(target.steps.findIndex((one) => one.title === button.dataset.title), true);
+    } else if (button.dataset.open !== undefined) {
+      const part = step().exam[button.dataset.open];
+      at().marks[index] = { ...at().marks[index], [button.dataset.open]: part.scheme.map(() => 0) };
+      Sound.hit('tick');
+      save();
+      showStep();
+      byId('step').querySelector(`[data-part="${button.dataset.open}"]`).focus({ preventScroll: true });
+    } else if (button.dataset.lesson) {
       lesson = lessons.find((one) => one.id === button.dataset.lesson);
       at().asking = false;
       go(at().index, true);
@@ -431,10 +573,15 @@
       guesses[index] = +button.dataset.guess;
       Object.assign(params, step().answer);
       openAnswers();
+      if (lesson === practice) markMissed(step().key, !step().options[guesses[index]].right);
       save();
       showStep();
       showControls();
-      if (scene().still) {
+      if (lesson === practice && !scene().still) {
+        Sound.hit(step().options[guesses[index]].right ? 'right' : 'other');
+        showReply();
+        play(low(), to(), finishWatching);
+      } else if (scene().still) {
         Sound.hit(step().options[guesses[index]].right ? 'right' : 'other');
         if (step().settle !== undefined) time = step().settle;
         draw();
@@ -468,6 +615,9 @@
     const done = at().watched[index];
     params = { ...scene().start, ...s.params, ...(answered() ? s.answer : {}) };
     openAnswers();
+    if (s.review && !at().marks[index]) { at().marks[index] = [s.review.scheme.map(() => 0)]; markMissed(s.key, true); }
+    if (s.paper && !at().clock[index]) at().clock[index] = { from: Date.now() };
+    if (s.seenAs && !at().watched[`seen${index}`]) { at().watched[`seen${index}`] = true; practice.seen[s.seenAs] = (practice.seen[s.seenAs] || 0) + 1; }
     const scrub = byId('scrub');
     scrub.min = low();
     scrub.max = scene().duration;
@@ -491,6 +641,8 @@
   byId('next').onclick = () => {
     Sound.wake();
     const index = following();
+    const times = at().clock[at().index];
+    if (times && times.took === undefined) times.took = Date.now() - times.from;
     if (index !== undefined) { go(index, true); return; }
     at().asking = false;
     save();
