@@ -289,6 +289,22 @@
       ],
     },
     {
+      scene: 'twoTemps', begin: 9, since: 3,
+      title: 'Which line belongs to the hot wire?',
+      text: ['The same wire is measured at two temperatures. The graph shows the current for each voltage. Which line was drawn when the wire was hot?'],
+      options: [
+        { label: 'The steep one, A', reply: 'A steep line means a lot of current for each volt, so little resistance. That’s the cold wire.' },
+        { label: 'The flat one, B', right: true, reply: 'Yes. Less current for the same voltage means more resistance.' },
+      ],
+      why: ['Read it at one voltage: at 9 V, A carries 3 A and B only 1.5 A. So B has twice the resistance, and for a metal that means it’s hotter.'],
+      lines: [
+        ['Slope with I on the vertical axis', '<<I|V>> = <<1|R>>'],
+        ['Hotter metal', 'R goes up, so the slope goes down'],
+        ['If V is on the vertical axis instead', 'the slope is R, so the hotter one is steeper'],
+      ],
+      line: 'Always check the axes first. I up the side: hotter is flatter. V up the side: hotter is steeper.',
+    },
+    {
       scene: 'heat', begin: 100, params: { stuff: 1, guessed: true },
       title: 'Three kinds of behaviour',
       text: [
@@ -389,6 +405,7 @@
     },
   ];
 
-  const scenes = { lab, heat, bands, piece, stretch, materials };
+  const { twoTemps } = Everyday;
+  const scenes = { twoTemps, lab, heat, bands, piece, stretch, materials };
   window.Parts = { ...window.Parts, resistance: { title: 'Ohm’s law and resistance', scenes, steps } };
 })();

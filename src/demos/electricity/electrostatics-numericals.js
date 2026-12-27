@@ -426,11 +426,35 @@
         ['Field at M', 'E = <<kQ|r^(2)>> = <<0.9|(0.60)^(2)>> = 2.5 V/m'],
       ], end: 'For V you can use the simple ratio. For E, the distance would have to be squared.' },
     },
+    {
+      scene: 'line', params: { items: [[-3.3, 1, 'q = ?'], [-1, 0, 'P'], [3, 0, 'S']], spans: [[-3.3, -1, '0.3 nm'], [-3.3, 3, '0.9 nm']] }, since: 3,
+      title: 'From a potential difference to the charge',
+      text: ['P is 0.3 nm from a nucleus and S is 0.9 nm from it, on the same side. P is at a potential 9.6 V higher than S. Find the charge of the nucleus, and how many protons it has.'],
+      solve: { ask: 'You know the difference, not either potential. So write the difference first.', lines: [
+        ['Potential difference', 'V_(P) − V_(S) = kq (<<1|r_(P)>> − <<1|r_(S)>>)'],
+        ['The bracket, in metres', '<<1|0.3×10^(−9)>> − <<1|0.9×10^(−9)>> = 2.22×10^(9) m^(−1)'],
+        ['Make q the subject', 'q = <<9.6|9×10^(9) × 2.22×10^(9)>>'],
+        ['Work it out', 'q = 4.8×10^(−19) C'],
+        ['Number of protons', '<<4.8×10^(−19)|1.6×10^(−19)>> = 3'],
+      ], end: 'The usual slip is 1 ÷ (r_(S) − r_(P)). Work out the two fractions first, then subtract.' },
+    },
+    {
+      scene: 'shells', begin: 1.5, since: 3,
+      title: 'One shell inside another',
+      text: ['Two hollow metal spheres have the same centre. The inner one is at 12 V and the outer one at 4 V. How much work does it take to carry a charge of +2 C from the inner sphere to the outer one? And what’s the potential at the centre?'],
+      solve: { lines: [
+        ['Work against the field', 'W = q(V_(end) − V_(start))'],
+        ['Put the numbers in', 'W = 2 × (4 − 12) = −16 J'],
+        ['What the minus sign means', 'the field does 16 J of work, you do none'],
+        ['There’s no field inside the inner sphere', 'no work to go from its surface to the centre'],
+        ['So the centre has the same potential', 'V = 12 V'],
+      ], end: 'Now drag the charge in and out. The graph is flat inside, because E = 0 there. Zero field doesn’t mean zero potential.' },
+    },
   ];
 
   window.Parts = {
     ...window.Parts,
     forceSums: { title: 'Numericals: charge, force and field', scenes: { balance: P1.balance, density: P1.density, three: P2.three, nowhere: P2.nowhere, flux: P4.flux, rod: P4.rod, sheet: P4.sheet, closed: P4.closed, line, threads, bySheet, plates, inward }, steps: forceSteps },
-    potentialSums: { title: 'Numericals: potential', scenes: { drop: P4.drop, three: P2.three, square: P5.square, line, plates }, steps: potentialSteps },
+    potentialSums: { title: 'Numericals: potential', scenes: { drop: P4.drop, shells: Everyday.shells, three: P2.three, square: P5.square, line, plates }, steps: potentialSteps },
   };
 })();

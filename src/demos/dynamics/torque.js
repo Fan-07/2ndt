@@ -662,8 +662,20 @@
         ['Unstable', 'if the vertical line from the CG falls outside the base when it’s displaced'],
       ],
     },
+    {
+      scene: 'boat', from: 0.65, params: { who: 1 }, since: 3,
+      title: 'Don’t stand up in a small boat',
+      text: ['Someone stands up in a small boat, and a little wave comes along. If they had sat down, the boat would only have rocked. What’s different when they stand?'],
+      options: [
+        { label: 'They’re heavier when they stand', reply: 'Their weight is the same. It acts at a different height.' },
+        { label: 'The centre of gravity is higher', right: true, reply: 'Yes. Even a small lean takes the weight past the edge of the support.' },
+        { label: 'The boat has less water under it', reply: 'The weight is the same, so the boat floats just as deep.' },
+      ],
+      why: ['When they sit, the centre of gravity is low. The boat leans a little, the line of the weight stays inside, and it turns the boat back. When they stand, the same lean moves the high centre of gravity much further to the side. The line leaves the support, and now the weight turns the boat further over. Play both.'],
+      line: 'Standing raises the centre of gravity, so the equilibrium becomes less stable.',
+    },
   ];
 
-  window.Parts = { ...window.Parts, torque: { title: 'Torque and equilibrium', scenes: { thrown, pair, hang, door, turn, axle, saw, moments, couple, chute, spin, kinds, topple, ...SupportScenes }, steps } };
+  window.Parts = { ...window.Parts, torque: { title: 'Torque and equilibrium', scenes: { boat: BalanceScenes.boat, thrown, pair, hang, door, turn, axle, saw, moments, couple, chute, spin, kinds, topple, ...SupportScenes }, steps } };
   Object.assign(Rig, { mark, turnScene: turn });
 })();

@@ -244,7 +244,20 @@
       ], end: 'The lift makes the person heavier and the slope hides half of it, so it reads 40 instead of 50. The other part, W′ sin 60°, is held by friction. That’s why the surface has to be rough.' },
       note: 'Homework booklet, 5(c)',
     },
+    {
+      scene: 'threeBlocks', since: 3,
+      title: 'Three blocks on two slopes',
+      text: ['A (1 kg) and B (2 kg) lie on a smooth 37° slope, tied together. A second cord runs from B over a pulley to C (4 kg) on a smooth 53° slope. Find the acceleration and the tension in both cords. Take sin 37° = 0.6, sin 53° = 0.8 and g = 10 m/s^(2).'],
+      solve: { ask: 'All three move together, so take them as one body first.', lines: [
+        ['A and B are pulled back by', '3 × 10 × 0.6 = 18 N'],
+        ['C is pulled forward by', '4 × 10 × 0.8 = 32 N'],
+        ['All together', '32 − 18 = 7a, so a = 2 m/s^(2)'],
+        ['Cord between B and C: it pulls both A and B', 'T_(1) − 18 = 3 × 2, so T_(1) = 24 N'],
+        ['Cord between A and B: it pulls only A', 'T_(2) − 6 = 1 × 2, so T_(2) = 8 N'],
+        ['Check with C', '32 − 24 = 8 N, and 4 × 2 = 8 N'],
+      ], end: 'One equation for the whole gives a. Then cut the cord you want, and look at everything on one side of it.' },
+    },
   ];
 
-  window.Parts = { ...window.Parts, bodySums: { title: 'Numericals: free body diagrams', scenes: { wedge, table, painter, atwood, hoist, slanted }, steps } };
+  window.Parts = { ...window.Parts, bodySums: { title: 'Numericals: free body diagrams', scenes: { threeBlocks: BalanceScenes.threeBlocks, wedge, table, painter, atwood, hoist, slanted }, steps } };
 })();

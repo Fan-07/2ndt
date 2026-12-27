@@ -628,6 +628,18 @@
       line: 'Like charges repel, unlike charges attract.',
     },
     {
+      scene: 'bubble', begin: 0, settle: -9, since: 3,
+      title: 'A bubble with too many electrons',
+      text: ['Here’s a soap bubble with no charge. You give it negative charge. What happens to its size?'],
+      options: [
+        { label: 'It shrinks', reply: 'It would shrink if the charges on it pulled on each other. But they’re all the same kind.' },
+        { label: 'It grows', right: true, reply: 'Yes. Every bit of the skin pushes every other bit away.' },
+        { label: 'It grows for +, but shrinks for −', reply: 'Try both ends of the graph. Two minuses push each other just as two pluses do.' },
+      ],
+      why: ['Drag from − to +. The curve is the same on both sides, because what counts is only that the charges are alike.'],
+      line: 'A charged bubble gets bigger, whichever sign it has.',
+    },
+    {
       scene: 'touch', from: 1.95,
       title: 'Charge just adds up',
       text: ['Two equal metal balls carry +6 and −2. They’re about to touch and then be pulled apart again. How much charge will each one have?'],
@@ -652,6 +664,21 @@
         'Silicon is a semiconductor. So is germanium. Both are in group IVA with 4 valence electrons. When cold, those electrons are all busy holding the atoms together, and it acts like an insulator. Heat shakes some of them free, and it begins to conduct.',
       ],
       line: 'Conductor: charge spreads. Insulator: charge stays put. Semiconductor: depends on temperature.',
+    },
+    {
+      scene: 'sweater', from: 0.5, params: { air: 1 }, answer: { air: 0 }, since: 3,
+      title: 'Why a sweater crackles in winter',
+      text: ['Pull a woollen sweater over your head and it rubs on your shirt and hair. Electrons cross over, so the sweater becomes negative and you become positive. In winter you hear crackling, and in the dark you even see sparks. Why hardly ever in July?'],
+      options: [
+        { label: 'Rubbing makes no charge in summer', reply: 'It does. The rubbing is the same, so the same electrons cross. Ask where the charge goes afterwards.' },
+        { label: 'Winter air is dry, so the charge can’t leak away', right: true, reply: 'Yes. It piles up until it jumps through the air.' },
+        { label: 'Cold air conducts better', reply: 'The other way round. If winter air conducted well, the charge would leave quietly, with no spark.' },
+      ],
+      why: [
+        'Dry air is a good insulator. The two opposite charges sit there and grow, until the field between them is strong enough to break the air down. Then the charge jumps back all at once. That’s the spark, and the crackle is its tiny thunder.',
+        'Damp air carries water molecules that take the charge away bit by bit. Switch to humid air and compare the graphs.',
+      ],
+      line: 'Friction makes the charge. Dry air keeps it there until it jumps.',
     },
     {
       scene: 'conduction',
@@ -682,6 +709,22 @@
       ],
       line: 'Induction: no touching, and the body gets the opposite kind of charge.',
       note: 'Your notes name conduction and induction but don’t describe them, so this step fills that in.',
+    },
+    {
+      scene: 'foil', from: 2.75, since: 3,
+      title: 'A charged rod picks up neutral foil',
+      text: [
+        'The foil has no net charge, and still it gets pulled up. The + rod pulls the foil’s free electrons to the near side. The far side is left positive.',
+        'So the rod pulls on the near − and pushes on the far +. The near side is closer, and Coulomb’s force is bigger at a smaller distance, so the pull wins. That’s how a charged body attracts a neutral one.',
+        'The foil is about to touch the rod. What happens then?',
+      ],
+      options: [
+        { label: 'It sticks to the rod', reply: 'A bit of paper may cling for a while, since it’s an insulator. But foil is metal, so charge can cross.' },
+        { label: 'It’s thrown off', right: true, reply: 'Yes. Once they touch, the foil gets the rod’s kind of charge.' },
+        { label: 'It loses its charge and drops', reply: 'It had no net charge to lose. It’s about to get some.' },
+      ],
+      why: ['Electrons cross from the foil to the rod. Now both are positive, and like charges repel. Attraction, contact, repulsion: that order shows all three ideas, induction, conduction and the push between like charges.'],
+      line: 'Repulsion is the sure test for charge. Attraction could also be a neutral body.',
     },
     {
       scene: 'density', begin: 2,
@@ -739,6 +782,7 @@
     },
   ];
 
-  const scenes = { rub, count, balance, hang, touch, spread, conduction, induction, density, point, uses };
+  const { sweater, foil, bubble } = Everyday;
+  const scenes = { sweater, foil, bubble, rub, count, balance, hang, touch, spread, conduction, induction, density, point, uses };
   window.Parts = { ...window.Parts, charge: { title: 'Electric charge', scenes, steps } };
 })();

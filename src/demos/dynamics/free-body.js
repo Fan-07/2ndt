@@ -269,6 +269,18 @@
       line: 'If nothing touches the body there, no force acts there. The only exception is the weight.',
     },
     {
+      scene: 'flying', from: 0.42, since: 3,
+      title: 'Forces on a ball in the air',
+      text: ['You’ve thrown a ball to the left. It’s in the air now, still rising, and air resistance isn’t ignored. Which way does the net force on it point?'],
+      options: [
+        { label: 'Forwards, the way it’s moving', reply: 'Nothing pushes it forwards any more. Your hand stopped touching it when you let go. The white arrow is velocity, and that isn’t a force.' },
+        { label: 'Straight down', reply: 'That would be right without air. Only the weight would be left.' },
+        { label: 'Down and backwards', right: true, reply: 'Yes. Weight pulls down and the air drags backwards.' },
+      ],
+      why: ['Ask what touches the ball: only the air. So there are two forces, the weight and the drag, and drag is always against the velocity. Add them with a parallelogram. Drag the graph and see how the net force turns as the ball does.'],
+      line: 'There’s no “force of the throw” after the hand lets go. Never draw one.',
+    },
+    {
       scene: 'tilt', begin: 0, settle: 30,
       title: 'The normal force isn’t always mg',
       text: ['A block weighing {{20 N}} rests on a board. You tilt the board. Drag the graph and see how N turns with the surface while mg keeps pointing down. How big is N at 30°?'],
@@ -303,6 +315,23 @@
         ['At 30°, sin θ = ½', 'T = mg = 40 N'],
       ],
       line: 'When a body is at rest, split all forces into two directions and let each direction add up to zero.',
+    },
+    {
+      scene: 'meters', begin: 60, since: 3,
+      title: 'Three forces that balance',
+      text: [
+        'Three newton-meters pull on one ring. The lower one always shows 6 N. Change the other two and the angle until the ring sits still on the red dot.',
+        'On the right, the same three arrows are drawn head to tail. If they come back to the start, nothing is left over. The gap is the net force.',
+        'There’s more than one answer. 8 N, 10 N and 37° is one. Can you find one at 45°?',
+      ],
+      lines: [
+        ['Sideways', 'F_(1) = F_(2) cos θ'],
+        ['Up and down', '6 = F_(2) sin θ'],
+        ['At 45°', 'F_(2) = <<6|sin 45°>> = 8.5 N and F_(1) = 6 N'],
+        ['Without angles, when the other two are at 90°', 'F_(2) = √(F_(1)^(2) + 6^(2))'],
+      ],
+      line: 'Three forces balance when each one is equal and opposite to the sum of the other two.',
+      note: 'The controls move in whole newtons, so at 45° you’ll get close to balance but not exactly there.',
     },
     {
       scene: 'atwood', from: 0.49, params: { m1: 5, m2: 5 }, only: [],
@@ -426,6 +455,6 @@
     },
   ];
 
-  window.Parts = { ...window.Parts, bodies: { title: 'Free body diagrams', scenes: { isolate, kinds, tilt, atwood, table, ramp, ...RowScenes }, steps } };
+  window.Parts = { ...window.Parts, bodies: { title: 'Free body diagrams', scenes: { flying: BalanceScenes.flying, meters: BalanceScenes.meters, isolate, kinds, tilt, atwood, table, ramp, ...RowScenes }, steps } };
   Object.assign(Rig, { tiedScene, blockSize, scaleOf, REACH });
 })();

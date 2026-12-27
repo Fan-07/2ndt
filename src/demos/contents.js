@@ -14,6 +14,7 @@
 //   params       control values this step starts with
 //   only         which of the scene's controls to show
 //   begin        where the graph starts, for scenes where it isn't time
+//   exam         what an exam asks about this step, filled in below from exam/
 //   since        the edition of the page a step was added in, if not the first (see EDITION in player.js)
 //   settle       where the graph goes after the guess, for the same scenes
 // In the text, [[...]] is a push and {{...}} is gravity; they get the arrows' colours.
@@ -53,4 +54,13 @@
       },
     ],
   };
+  // Put each theory part of the exam questions under the step that teaches it.
+  const lessons = window.Chapter.groups.flatMap((group) => group.lessons);
+  for (const id of Object.keys(Exam.parts)) {
+    const part = Exam.part(id);
+    if (!part.theory) continue;
+    const [where, title] = part.learn;
+    const step = lessons.find((one) => one.id === where).steps.find((one) => one.title === title);
+    step.exam = [...(step.exam || []), part];
+  }
 })();

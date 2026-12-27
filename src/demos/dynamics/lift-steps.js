@@ -146,6 +146,21 @@ globalThis.LiftSteps = [
     note: 'V.K. Jha, Q35',
   },
   {
+    ride: 'plunge', from: 0, to: 1, since: 3,
+    title: 'How far does the floor get away?',
+    text: ['The lift is dragged down at 15 m/s² again. The student’s shoes just rest on the scale when it starts. How far below the shoes is the scale after 0.2 s? Take g = 10 m/s².'],
+    solve: {
+      ask: 'Two bodies start together from rest, and nothing connects them any more. Work out how far each one falls.',
+      lines: [
+        ['The lift, in 0.2 s', '½ × 15 × 0.2² = 0.30 m'],
+        ['The student falls freely', '½ × 10 × 0.2² = 0.20 m'],
+        ['The gap', '0.30 − 0.20 = 0.10 m'],
+        ['In one line', 'gap = ½(a − g)t²'],
+      ],
+      end: 'Exams also ask it the other way round: how long until a block is a given distance above the floor? It’s the same line, solved for t. If a is smaller than g there’s no gap at all, because the floor keeps pushing.',
+    },
+  },
+  {
     ride: 'dial', start: 2,
     title: 'One last thing to work out',
     text: ['You’re in a lift with your eyes closed, and you suddenly feel heavier. What could the lift be doing?'],

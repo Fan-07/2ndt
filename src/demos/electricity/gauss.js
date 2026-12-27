@@ -331,6 +331,25 @@
       note: 'If a question gives the angle between the field and the surface itself, subtract it from 90° first.',
     },
     {
+      scene: 'face', since: 3,
+      title: 'When the field comes as î, ĵ and k̂',
+      text: [
+        'Exams like to write the field in parts: E = (2î + 5ĵ + 3k̂)×10^(3) N/C. A flat surface of 0.5 m^(2) lies in the XY plane. How much flux goes through it?',
+      ],
+      options: [
+        { label: '(2 + 5) × 10^(3) × 0.5', reply: 'Those two parts run along the surface. Like wind along a window, they don’t go through it.' },
+        { label: '5 × 10^(3) × 0.5', reply: '5 is the biggest part, but it runs along Y, inside the plane of the surface.' },
+        { label: '3 × 10^(3) × 0.5', right: true, reply: 'Yes, 1.5×10^(3) N m^(2)/C. Only the k̂ part goes through.' },
+      ],
+      why: ['The area vector is at right angles to the surface. A surface in the XY plane has its area vector along Z, so the dot product keeps only the k̂ part. Try the other two planes.'],
+      lines: [
+        ['Area vector of a surface in the XY plane', 'A = 0.5 k̂'],
+        ['Dot product: î · k̂ = 0, ĵ · k̂ = 0, k̂ · k̂ = 1', 'φ = E · A = 3×10^(3) × 0.5'],
+        ['So', 'φ = 1.5×10^(3) N m^(2)/C'],
+      ],
+      line: 'XY plane: take E_(z). YZ plane: take E_(x). ZX plane: take E_(y). It’s always the letter that’s missing.',
+    },
+    {
       scene: 'closed', params: { x: -0.2, y: 0.3 }, only: ['kind', 'shape'],
       title: 'Wrap a surface round a charge',
       text: [
@@ -499,6 +518,7 @@
     },
   ];
 
-  const scenes = { flux, closed, growing, sphere, rod, sheet, pair, drop };
+  const { face } = Everyday;
+  const scenes = { face, flux, closed, growing, sphere, rod, sheet, pair, drop };
   window.Parts = { ...window.Parts, gauss: { title: 'Flux and Gauss’s law', scenes, steps } };
 })();

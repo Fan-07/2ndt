@@ -5,7 +5,7 @@
   const SAVE_KEY = '2ndt-physics-v1';
   const OLD_KEY = '2ndt-dynamics-v1'; // from when Dynamics was the only chapter
   const OLD_LIFT_KEY = '2ndt-lift-v1'; // and before that, the lift was the only demo
-  const EDITION = 2; // goes up when steps are added to a lesson that people may have started
+  const EDITION = 3; // goes up when steps are added to a lesson that people may have started
   const lessons = Chapter.groups.flatMap((group) => group.lessons).filter((lesson) => lesson.steps);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 

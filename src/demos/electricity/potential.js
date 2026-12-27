@@ -537,8 +537,41 @@
       line: '1 eV: the energy an electron gains when it’s accelerated through 1 volt.',
       note: 'The joule is far too big for atoms. Saying “13.6 eV” is easier than 2.2×10^(−18) J.',
     },
+    {
+      scene: 'race', from: 0.3, since: 3,
+      title: 'Let go in a uniform field',
+      text: ['Two plates have 40 V between them. First an electron is let go next to the − plate. Then, in a new run, a proton is let go next to the + plate. The proton is about 1800 times heavier. Which one arrives with more energy?'],
+      options: [
+        { label: 'The electron, it’s faster', reply: 'It is about 43 times faster. But energy is ½mv^(2), and it has much less mass.' },
+        { label: 'The proton, it’s heavier', reply: 'It’s heavier, but it’s also much slower.' },
+        { label: 'Both the same', right: true, reply: 'Yes, 40 eV each. Same charge, same voltage, same work.' },
+      ],
+      why: ['In a uniform field the force qE never changes, so the acceleration doesn’t either. That turns it into a falling-body problem, with qE/m in the place of g. Switch to the proton and compare the times and the speeds.'],
+      lines: [
+        ['Force on it, the same everywhere', 'F = qE'],
+        ['Acceleration', 'a = <<F|m>> = <<qE|m>>'],
+        ['Distance from rest', 's = <<1|2>>at^(2), so t = √(<<2s|a>>)'],
+        ['Speed at the end', 'v^(2) = 2as'],
+        ['Or straight from energy', '<<1|2>>mv^(2) = qV = qEs'],
+      ],
+      line: 'Uniform field, so constant acceleration: a = qE/m, then use the equations of motion.',
+      note: 'Gravity is left out. For an electron, qE/m is around 10^(14) m/s^(2), and g is 10.',
+    },
+    {
+      scene: 'uphill', begin: 0, settle: 9, since: 3,
+      title: 'Moving a charge against the field',
+      text: ['You push a + charge the wrong way, against the field, towards the + plate. What happens to its potential energy?'],
+      options: [
+        { label: 'It goes up', right: true, reply: 'Yes. You do work against the field, and the work is stored.' },
+        { label: 'It goes down', reply: 'That’s what happens if you let it go. It rolls back along the field, and stored energy turns into speed.' },
+        { label: 'It stays the same', reply: 'That’s only true if you move it at right angles to the field, along an equipotential.' },
+      ],
+      why: ['The field points towards lower potential. Going against it means going to a higher V, and U = qV grows for a + charge. Now switch to the − charge: q is negative, so its energy falls. For a − charge, high potential is downhill.'],
+      line: '+ charge against the field: energy goes up. − charge against the field: energy goes down.',
+    },
   ];
 
-  const scenes = { hill, square, shock, slope, rings, gun };
+  const { race, uphill } = Everyday;
+  const scenes = { race, uphill, hill, square, shock, slope, rings, gun };
   window.Parts = { ...window.Parts, potential: { title: 'Electric potential', scenes, steps } };
 })();

@@ -116,7 +116,7 @@ test('everything in the DC circuit notes is in a lesson', () => {
   said('combinations', 'Rs = R1 + R2', '1/Rp = 1/R1', 'potential divider', 'R1/R1 + R2', 'R2/R1 + R2', 'equivalent resistance');
   said('cells', 'electromotive force', 'isn’t a force', '1.5 J', 'terminal potential difference', 'electrolyte', 'concentration', 'E = I(R + r)', '(E/V − 1)R', 'discharging', 'Being charged', 'cause', 'H = I2Rt', '4.18', 'room heater', 'electric blanket', 'oven', 'heating rod', 'nichrome', 'Lead and tin', 'P ∝ R', 'P ∝ 1/R', 'P = W/t', 'Strain gauge', 'Thermistor', 'Light sensor');
   const count = (id) => lessons.find((one) => one.id === id).steps.length;
-  assert.deepEqual(['forceSums', 'potentialSums', 'resistanceSums', 'combinationSums', 'cellSums'].map(count), [17, 9, 8, 14, 4]);
+  assert.deepEqual(['forceSums', 'potentialSums', 'resistanceSums', 'combinationSums', 'cellSums'].map(count), [17, 11, 8, 14, 4]);
 });
 
 test('the capacitor pictures follow the formulas', () => {

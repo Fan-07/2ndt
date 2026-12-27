@@ -231,6 +231,16 @@
       line: 'Coulomb’s law: the force is directly proportional to the product of the charges and inversely proportional to the square of the distance.',
     },
     {
+      scene: 'newton', since: 3,
+      title: 'What one coulomb means',
+      text: [
+        'Coulomb’s law gives you a way to say how big 1 C is. Put q_(1) = q_(2) = 1 C and r = 1 m into it, in vacuum. Then F = 9×10^(9) N.',
+        'That’s the weight of about 90 Eiffel Towers. Drag the two charges apart. Even at 1 km they push each other with 9000 N, the weight of a small car. That’s why charges in the lab are given in µC and nC.',
+      ],
+      line: 'One coulomb is the charge that repels an equal, similar charge 1 m away in vacuum with a force of 9×10^(9) N.',
+      note: 'There are two definitions of the coulomb. The other one uses current: 1 C passes when 1 A flows for 1 s. If the question is about Coulomb’s law, write this one.',
+    },
+    {
       scene: 'medium', begin: 1,
       title: 'What’s in between matters',
       text: [
@@ -303,6 +313,7 @@
     },
   ];
 
-  const scenes = { pull, medium, three, nowhere };
+  const { newton } = Everyday;
+  const scenes = { newton, pull, medium, three, nowhere };
   window.Parts = { ...window.Parts, coulomb: { title: 'Coulomb’s law', scenes, steps } };
 })();
